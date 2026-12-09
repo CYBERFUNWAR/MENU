@@ -418,10 +418,10 @@ const STEPS = [
 
   { type:"chiffres", letter:"U", art:"patate", lieu:"Les pommes de terre récalcitrantes", titre:"Monté sur « 1 » !",
     histoire:"Un client déboule à la réception, au bord de la crise : <b>cinq heures</b> que ses pommes de terre cuisent sur la plaque du mobil-home, et elles sont toujours <b>dures comme du bois</b> ! On grimpe voir : la plaque électrique était réglée sur <b>1</b>, le minimum, au lieu du maximum. Sa défense, restée dans les annales de Radio Tournels : « <i>En Belgique, le 5 est à l'opposé !</i> » En vrai, il n'avait tout simplement pas regardé les chiffres. Petit rappel qui sauve des dîners : sur une plaque, plus le chiffre est <b>grand</b>, plus ça chauffe.",
-    riddle:"Sur cette plaque, le maximum est le <b>5</b>. Réglez le cadenas à 4 chiffres sur ce bon réglage <b>répété 4 fois</b>, ouvrez la boîte, et recopiez le mot inscrit sur la carte (un clin d'œil belge !).",
+    riddle:"Aucun chiffre tout cuit ici : à vous de le retrouver ! Reprenez le réglage <b>minimum</b> sur lequel il avait laissé la plaque (relisez bien l'histoire…), puis <b>ajoutez-lui 4 crans</b>. Reportez ce résultat sur <b>chacune des 4 roues</b> du cadenas, ouvrez la boîte, et recopiez le mot inscrit sur la carte (un clin d'œil belge !).",
     reponses:[CHIFFRES_INSIDE],
-    indices:["Quel est le réglage <b>maximum</b> d'une plaque qui va de 1 à 5 ? C'est ce chiffre qu'il faut composer… quatre fois de suite.","Une fois la boîte ouverte avec ce code, recopiez le mot inscrit sur la carte."],
-    solution:"Code 5555 (le max ×4) ; la carte dans la boîte porte le mot à saisir." },
+    indices:["Relisez l'histoire : sur quel chiffre la plaque était-elle réglée au départ ? C'est votre point de départ.","Prenez ce réglage minimum, ajoutez-lui 4, et composez le résultat sur chacune des 4 roues du cadenas."],
+    solution:"Minimum = 1 ; 1 + 4 = 5, donc code 5555. La carte dans la boîte porte le mot à saisir (FRITES)." },
 
   { type:"qr", letter:"R", art:"douche", lieu:"La douche mystérieuse", titre:"Pas d'eau… ou presque",
     histoire:"Appel paniqué d'un cottage : « <b>plus d'eau à la douche !</b> » On accourt… et sur place, l'épouse lave tranquillement ses légumes à l'évier, l'eau coule parfaitement. Le mari, lui, s'est carrément planté <b>sous le pommeau</b>, tout habillé, pour nous prouver que rien ne sort — jusqu'à ce qu'on tourne simplement <b>la poignée</b> ! Sa réplique, d'une sincérité désarmante : « <i>Ah bon, ce n'est pas automatique quand on se met dessous ?</i> » Reste à retrouver le nom savant de cette fameuse poignée qui mêle d'un seul geste l'eau chaude et l'eau froide.",
@@ -570,7 +570,7 @@ function indicesBlock(v){
   const exp=state.mode==="expert", seq=[];
   if(v.indices&&v.indices[0]) seq.push({type:"ind",n:0});
   if(!exp&&v.indices&&v.indices[1]) seq.push({type:"ind",n:1});
-  if(!exp&&v.solution) seq.push({type:"sol"});
+  // Mode Famille : plus de revelation de la solution complete (reste cote animateur)
   state.revealSeq=seq; state.revealStage=0;
   if(!seq.length) return "";
   return `<div class="indices"><div class="lbl">Besoin d'un coup de pouce ?</div>
