@@ -100,6 +100,13 @@ input[type=text]:focus{outline:0;border-color:var(--ciel)}
 .reveal-box .t{display:block;font-family:'Fredoka';font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--gris);margin-bottom:2px}
 .letter-won{text-align:center;background:linear-gradient(160deg,var(--soleil-clair),var(--soleil));border-radius:16px;padding:16px;margin-top:6px}
 .letter-won .big{font-family:'Fredoka';font-size:54px;color:var(--ciel-nuit);line-height:1}
+.letterbank{margin:4px 0 14px;text-align:center}
+.letterbank .lb-cap{font-size:12px;color:var(--gris);margin-bottom:8px}
+.letterbank .lb-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.letterbank .lb-tile{width:40px;height:48px;border-radius:9px;display:flex;align-items:center;justify-content:center;
+  font-family:'Fredoka',sans-serif;font-size:26px;font-weight:800;color:var(--ciel-nuit);
+  background:linear-gradient(160deg,#fff,var(--sable-doux));border:2px solid var(--soleil);box-shadow:0 2px 4px rgba(0,0,0,.12)}
+.letterbank .lb-hint{font-size:12px;color:var(--gris);margin-top:8px;font-style:italic}
 .nav-row{display:flex;justify-content:space-between;align-items:center;margin-top:16px}
 .ordre-zone{display:flex;flex-direction:column;gap:9px;margin:12px 0}
 .ordre-item{background:#eef6ff;border:2px solid #bcd7ef;border-radius:12px;padding:12px 14px;cursor:pointer;font-weight:700;display:flex;gap:10px;align-items:center}
@@ -314,9 +321,10 @@ summary{font-family:'Fredoka';font-size:16px;cursor:pointer;padding:8px 0;color:
     <div class="eyebrow">Dernière étape · La signature</div>
     <h2>Le mot de passe du directeur</h2>
     <p class="histoire" style="text-align:left">
-      Bravo, vous avez survécu à la journée d'essai ! Vous avez réuni les <b>8 lettres</b> glanées en chemin.
-      Reconstituez le mot et tapez-le pour décrocher votre place dans l'équipe des Tournels.
+      Bravo, vous avez survécu à la journée d'essai ! Vous avez réuni les <b>8 lettres</b> glanées en chemin…
+      mais elles sont tombées <b>dans le désordre</b>. À vous de les <b>remettre dans l'ordre</b> pour reconstituer le mot secret et décrocher votre place dans l'équipe des Tournels.
     </p>
+    <div class="letterbank" id="finalBank"></div>
     <p class="step-note" id="finalTwist" style="color:#b85c00;font-weight:700;text-align:left"></p>
     <div class="field"><label>Le mot secret (8 lettres)</label>
       <div class="ans-row"><input type="text" id="finalInput" maxlength="8" placeholder="• • • • • • • •"><button class="btn btn-go" id="finalBtn">Valider</button></div>
@@ -539,7 +547,7 @@ function artFallback(img,key){ if(img && img.parentElement) img.parentElement.in
 
 /* ---------- ÉTAPES ---------- */
 const STEPS = [
-  { type:"enigme", letter:"T", art:"peage", lieu:"Le portique du péage", titre:"Attention, ça dépasse !",
+  { type:"enigme", letter:"N", art:"peage", lieu:"Le portique du péage", titre:"Attention, ça dépasse !",
     histoire:"Tout commence par un jeune couple <b>belge</b>, parti un mois en juillet dans la caravane prêtée par le beau-père. Sur l'autoroute, vitres baissées et lunettes de soleil, ils chantaient à tue-tête… en ayant tout bonnement <b>oublié qu'ils tiraient une caravane</b> derrière eux. Tout va bien jusqu'au <b>portique de gabarit</b> de l'avant-dernier péage, à Aix-en-Provence — cette barre métallique qui mesure la hauteur maximale des véhicules. BANG ! La galerie de toit ne passe pas. Premier exploit de la journée… et ils ne sont même pas encore arrivés. Petit réflexe de saisonnier : avant de prendre la route, on vérifie toujours sa <b>hauteur sous portique</b>.",
     f:{ enonce:"La voiture mesure <b>1,55 m</b> de haut. Posée sur sa remorque, la caravane ajoute <b>1,58 m</b> par-dessus. Le portique du péage tolère <b>3,00 m</b>. De combien de <b>centimètres</b> l'attelage dépasse-t-il ?",
         reponses:["13","13CM"],
@@ -550,7 +558,7 @@ const STEPS = [
         indices:["Calculez séparément le sommet de la voiture (avec ses bagages) et celui de la caravane (avec son coffre) : seul le plus haut des deux touche le portique. Dépassement = ce sommet − 2,60 m, converti en mm (1 m = 1000 mm)."],
         solution:"Voiture + bagages = 1,80 m ; caravane + coffre = 2,77 m. Le point le plus haut est la caravane (2,77 m) — les bagages de la voiture sont un piège, elle reste sous la barre. 2,77 − 2,60 = 0,17 m = 170 mm." } },
 
-  { type:"cle", letter:"O", art:"cle", lieu:"L'antivol de la caravane", titre:"La bonne clé",
+  { type:"cle", letter:"E", art:"cle", lieu:"L'antivol de la caravane", titre:"La bonne clé",
     histoire:"Arrivés au camping, on leur propose de monter la caravane à l'emplacement au <b>manitou</b> — l'engin à bras télescopique qui soulève à peu près tout sur un camping. Une seule consigne : retirer l'antivol de la flèche d'attelage. On revient dix minutes plus tard… la caravane est <b>toujours attelée</b>, et le Belge, écarlate, nous tend une <b>clé cassée</b> : il s'était acharné de toutes ses forces avec la mauvaise ! Et le plus beau — la <b>bonne clé</b> pendait là, juste à côté, sur le même trousseau, depuis le début. Moralité de saisonnier : on essaie les clés une par une, <b>sans jamais forcer</b>.",
     riddle:"Un trousseau de clés <b>en vrac</b> est posé devant vous : <b>une seule</b> ouvre l'antivol (la boîte). Comme notre Belge, essayez-les une par une… mais sans forcer (souvenez-vous de la clé cassée !). Ouvrez la boîte et recopiez le <b>mot</b> inscrit sur la carte à l'intérieur.",
     reponses:[CLE_INSIDE],
@@ -562,7 +570,7 @@ const STEPS = [
     indices:["Famille : suivez la <b>table de routage</b> affichée au-dessus — touchez un câble (entrée) à gauche, puis la borne de la couleur indiquée à droite. Expert : reliez les étiquettes <b>identiques</b> entre les deux colonnes ; certaines n'ont pas de jumeau, laissez-les.","Prenez les câbles un par un. En Expert, vérifiez bien chaque code avant d'abaisser le disjoncteur général : la moindre erreur réinitialise tout."],
     solution:"Famille : relier chaque câble à la borne-couleur de la table de routage (couleurs permutées). Expert : relier les codes identiques (leurres sans jumeau à ignorer) puis abaisser le disjoncteur général." },
 
-  { type:"chiffres", letter:"U", art:"patate", lieu:"Les pommes de terre récalcitrantes", titre:"Monté sur « 1 » !",
+  { type:"chiffres", letter:"S", art:"patate", lieu:"Les pommes de terre récalcitrantes", titre:"Monté sur « 1 » !",
     histoire:"Un client déboule à la réception, au bord de la crise : <b>cinq heures</b> que ses pommes de terre cuisent sur la plaque du mobil-home, et elles sont toujours <b>dures comme du bois</b> ! On grimpe voir : la plaque électrique était réglée sur <b>1</b>, le minimum, au lieu du maximum. Sa défense, restée dans les annales de Radio Tournels : « <i>En Belgique, le 5 est à l'opposé !</i> » En vrai, il n'avait tout simplement pas regardé les chiffres. Petit rappel qui sauve des dîners : sur une plaque, plus le chiffre est <b>grand</b>, plus ça chauffe.",
     riddle:"Aucun chiffre tout cuit ici : à vous de le retrouver ! Reprenez le réglage <b>minimum</b> sur lequel il avait laissé la plaque (relisez bien l'histoire…), puis <b>ajoutez-lui 4 crans</b>. Reportez ce résultat sur <b>chacune des 4 roues</b> du cadenas, ouvrez la boîte, et recopiez le mot inscrit sur la carte (un clin d'œil belge !).",
     reponses:[CHIFFRES_INSIDE],
@@ -574,7 +582,7 @@ const STEPS = [
     indices:["Tapez directement sur chaque guêpe 🐝 avant qu'elle ne s'envole. Visez le nombre affiché avant la fin du temps.","Balayez toute la zone du regard : les guêpes surgissent partout et ne restent pas longtemps."],
     solution:"Atteindre le nombre de guêpes demandé avant la fin du chrono (Famille 10 · Expert 14)." },
 
-  { type:"qr", letter:"R", art:"douche", lieu:"La douche mystérieuse", titre:"Pas d'eau… ou presque",
+  { type:"qr", letter:"T", art:"douche", lieu:"La douche mystérieuse", titre:"Pas d'eau… ou presque",
     histoire:"Appel paniqué d'un cottage : « <b>plus d'eau à la douche !</b> » On accourt… et sur place, l'épouse lave tranquillement ses légumes à l'évier, l'eau coule parfaitement. Le mari, lui, s'est carrément planté <b>sous le pommeau</b>, tout habillé, pour nous prouver que rien ne sort — jusqu'à ce qu'on tourne simplement <b>la poignée</b> ! Sa réplique, d'une sincérité désarmante : « <i>Ah bon, ce n'est pas automatique quand on se met dessous ?</i> » Reste à retrouver le nom savant de cette fameuse poignée qui mêle d'un seul geste l'eau chaude et l'eau froide.",
     reponses:[QR_ANSWER],
     indices:["Scannez le QR caché près des douches : il contient la charade à résoudre.","Cherchez le nom savant de la <b>poignée unique</b> qui règle d'un seul geste l'eau chaude et l'eau froide."],
@@ -587,7 +595,7 @@ const STEPS = [
     indices:["Lancez le message et décodez-le lettre par lettre avec la <b>grille morse</b> imprimée (un point = court, un trait = long).","Le mot décodé, c'est précisément <b>ce que Radio Tournels adore colporter</b> à longueur de journée."],
     solution:"Le morse épelle RUMEUR — la spécialité maison !" },
 
-  { type:"ordre", letter:"N", art:"caravane", lieu:"L'installation de la caravane", titre:"Dans le bon ordre !",
+  { type:"ordre", letter:"R", art:"caravane", lieu:"L'installation de la caravane", titre:"Dans le bon ordre !",
     histoire:"On installe enfin la caravane sur l'emplacement, au manitou. Tout le monde est content, on range le matériel, on s'apprête à repartir… et là, sous nos yeux ébahis, la caravane <b>se soulève par l'avant</b> et bascule : la petite famille était montée dedans <b>sans avoir sorti les pieds stabilisateurs</b> ! Fou rire général, et plus de peur que de mal. Ces quatre béquilles, c'est elles qui empêchent la caravane de tanguer comme un bateau. Remettez les étapes d'installation dans le <b>bon ordre</b> pour éviter la catastrophe.",
     items:["Serrer le frein à main de la caravane","Caler les roues avec les cales","Dételer la caravane de la voiture","Baisser et bloquer les 4 pieds stabilisateurs","Brancher l'eau et l'électricité","Dérouler l'auvent"],
     order:[0,1,2,3,4,5],
@@ -601,7 +609,7 @@ const STEPS = [
     indices:["Il y a <b>deux lignes au nom de DUBOIS</b> dans le registre : une seule correspond à la semaine du 12-19 juillet. Son numéro d'emplacement ouvre la boîte-livre.","Sur la carte, reculez chaque lettre de <b>3 rangs</b> dans l'alphabet (D→A) : vous obtiendrez ce que Radio Tournels adore colporter."],
     solution:"Emplacement 308 ouvre la boîte-livre ; la carte « SRWLQV » décalée de −3 donne POTINS." },
 
-  { type:"enigme", letter:"E", art:"femme", lieu:"La femme oubliée au péage", titre:"Il manque quelqu'un…",
+  { type:"enigme", letter:"O", art:"femme", lieu:"La femme oubliée au péage", titre:"Il manque quelqu'un…",
     histoire:"Le pompon de la saison : un client boucle son départ, charge la voiture à ras bord, prend la route du retour… et ne réalise qu'<b>au péage d'Aix</b>, soit un bon bout d'autoroute plus loin, qu'il a purement et simplement <b>oublié sa femme</b> au camping ! On vous laisse imaginer l'ambiance — et le grand silence dans l'habitacle — au moment où il a fait demi-tour pour venir la rechercher. 🙂",
     f:{ enonce:"Il quitte le camping à <b>9h15</b> et roule <b>1h25</b> avant de réaliser son oubli, au péage. À quelle heure est-il au péage ?",
         reponses:["10H40","10:40","1040"],
@@ -612,7 +620,7 @@ const STEPS = [
         indices:["Enchaînez dans l'ordre : 9h15 + 1h25 (aller) + 12 min (file) + 1h25 + 18 min (retour). Gérez bien les passages au-dessus de 60 minutes."],
         solution:"9h15 + 1h25 = 10h40 ; +12 min = 10h52 ; retour 1h25 + 18 min = 1h43 → 10h52 + 1h43 = 12h35." } },
 
-  { type:"cryptex", letter:"L", art:"reservation", lieu:"L'erreur de réservation", titre:"Le bon mot du cryptex",
+  { type:"cryptex", letter:"U", art:"reservation", lieu:"L'erreur de réservation", titre:"Le bon mot du cryptex",
     histoire:"Revenons à nos fameuses erreurs de réservation — celle-ci, au moins, finit bien. Le client s'était trompé d'un mois, sa femme a fondu en larmes sur le comptoir (c'étaient leurs <b>seules vacances de l'année</b>)… alors l'équipe s'est démenée et leur a dégoté un <b>mobil-home de secours</b> au dernier moment. Ouf, vacances sauvées. Un vieux <b>cryptex</b> oublié dans un tiroir de la réception garde encore un secret de cette histoire : à vous de l'ouvrir.",
     f:{ riddle:"Que réserve-t-on pour ses vacances, et sur quoi ce client s'est-il trompé d'un mois ? Trouvez ce mot de <b>6 lettres</b>, composez-le sur le <b>cryptex</b> pour l'ouvrir, puis tapez le <b>code à 4 chiffres</b> caché à l'intérieur (gardez-le pour le coffre final !).",
         reponses:[TREASURE_CODE],
@@ -628,7 +636,7 @@ const STEPS = [
     indices:["Explorez méthodiquement : la brume ne dévoile que les allées déjà parcourues.","Récupérez le courrier ET le linge AVANT de rejoindre le mobil-home."],
     solution:"Rejoignez le mobil-home une fois le courrier et le linge récupérés." },
 
-  { type:"lettres", letter:"S", art:"soleil", lieu:"Le coup de soleil", titre:"Rouges comme des écrevisses",
+  { type:"lettres", letter:"L", art:"soleil", lieu:"Le coup de soleil", titre:"Rouges comme des écrevisses",
     histoire:"On recroise nos Belges en remontant de la plage : <b>rouges comme des écrevisses</b>, de la tête aux pieds ! Endormis <b>deux heures</b> en plein cagnard, sans parasol et surtout sans s'être tartiné <b>ce qu'il fallait</b> sur la peau. (Bonne nouvelle : l'histoire finit bien — c'est le beau-père qui a fini par venir rechercher la voiture et la caravane pour les ramener en Belgique.) Dernier cadenas de la journée : quel est donc ce fameux produit qu'ils ont oublié d'appliquer ?",
     f:{ riddle:"Qu'ont-ils oublié d'appliquer avant de s'endormir au soleil ? Ce mot de <b>5 lettres</b> ouvre le dernier cadenas. Composez-le, ouvrez la boîte, et tapez-le sur l'ordinateur.",
         reponses:[LETTRES_WORD],
@@ -1160,6 +1168,11 @@ function prepFinale(){
   const exp=state.mode==="expert";
   const fi=$("#finalInput"); fi.value=""; fi.disabled=false; $("#finalBtn").disabled=false; $("#finalFeedback").textContent="";
   fi.maxLength=SECRET.length;
+  const bank=$("#finalBank");
+  if(bank){ const got=state.letters.filter(Boolean);
+    bank.innerHTML = `<div class="lb-cap">Vos lettres, dans l'ordre où vous les avez trouvées :</div>`
+      + `<div class="lb-row">${got.map(x=>`<span class="lb-tile">${x}</span>`).join("")}</div>`
+      + `<div class="lb-hint">↕︎ Remettez-les dans le bon ordre pour former le mot.</div>`; }
   $("#finalTwist").innerHTML = exp
     ? "⚠️ Dernier piège de Radio Tournels : le vrai mot de passe est votre mot secret <b>décalé d'un cran dans l'alphabet</b> (chaque lettre devient la suivante : A→B, T→U, Z→A). Tapez le mot ainsi codé."
     : "";
