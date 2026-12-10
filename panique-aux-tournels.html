@@ -119,14 +119,32 @@ input[type=text]:focus{outline:0;border-color:var(--ciel)}
 .mcell.boat::after{content:"";display:block;width:92%;height:92%;background:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCc+PGcgc3Ryb2tlPScjZmZmZmZmJyBzdHJva2Utd2lkdGg9JzAuNic+PHJlY3QgeD0nMy41JyB5PSc0JyB3aWR0aD0nMTQnIGhlaWdodD0nMS44JyByeD0nMC45JyBmaWxsPScjMTczMjRhJy8+PHJlY3QgeD0nNC42JyB5PSc1JyB3aWR0aD0nMS4yJyBoZWlnaHQ9JzYnIGZpbGw9JyMxNzMyNGEnLz48cmVjdCB4PScxNS40JyB5PSc1JyB3aWR0aD0nMS4yJyBoZWlnaHQ9JzYnIGZpbGw9JyMxNzMyNGEnLz48cGF0aCBkPSdNMy41IDE0LjUgVjExIEgxMi41IEwxNS41IDEyLjggSDIwLjUgVjE0LjUgWicgZmlsbD0nI2ZmY2YzMycvPjxyZWN0IHg9JzguNCcgeT0nOC42JyB3aWR0aD0nMycgaGVpZ2h0PSczJyByeD0nMC40JyBmaWxsPScjMTczMjRhJy8+PC9nPjxjaXJjbGUgY3g9JzcnIGN5PScxNi4yJyByPScyLjQnIGZpbGw9JyMxNzMyNGEnIHN0cm9rZT0nI2ZmZmZmZicgc3Ryb2tlLXdpZHRoPScwLjYnLz48Y2lyY2xlIGN4PScxNycgY3k9JzE2LjInIHI9JzIuNCcgZmlsbD0nIzE3MzI0YScgc3Ryb2tlPScjZmZmZmZmJyBzdHJva2Utd2lkdGg9JzAuNicvPjwvc3ZnPg==') center/contain no-repeat}
 .mcell.i0::after{content:"📬";font-size:12px}
 .mcell.i1::after{content:"🧺";font-size:12px}
-/* Simon (tableau électrique) */
-.simon{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:320px;margin:12px auto}
-.simon .sw{aspect-ratio:1.7;border-radius:12px;border:3px solid rgba(0,0,0,.12);cursor:pointer;opacity:.45;
-  transition:opacity .08s,transform .08s,box-shadow .08s;display:flex;align-items:center;justify-content:center;
-  font-size:24px;font-weight:800;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35);user-select:none}
-.simon .sw.on{opacity:1;transform:scale(1.05);box-shadow:0 0 22px 5px rgba(255,255,255,.75)}
-.simon .s0{background:#e8553b}.simon .s1{background:#3ba85b}.simon .s2{background:#3b7fe8}.simon .s3{background:#e8b53b}
-.simon.lock{pointer-events:none}
+/* Câblage du tableau électrique */
+.cables{margin:12px 0}
+.cables .plan{background:#fff6e6;border:1px solid var(--soleil);border-radius:12px;padding:10px 12px;margin-bottom:14px}
+.cables .plan h4{margin:0 0 6px;font-size:13px;letter-spacing:.04em;color:#8a5a00;text-transform:uppercase}
+.cables .prow{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:14px}
+.cables .prow .arr{color:#b07d1a;font-weight:900}
+.cables .board{position:relative;margin:4px 0}
+.cables .cols{display:flex;justify-content:space-between;gap:56px;position:relative;z-index:2}
+.cables .col{display:flex;flex-direction:column;gap:12px;flex:1;min-width:0}
+.cables .port{display:flex;align-items:center;gap:8px;background:#fff;border:3px solid #d8d2c4;border-radius:12px;
+  padding:10px 12px;cursor:pointer;user-select:none;font-weight:700;transition:border-color .1s,background .1s,transform .08s}
+.cables .col.right .port{flex-direction:row-reverse;text-align:right}
+.cables .port:active{transform:scale(.97)}
+.cables .port.sel{border-color:var(--mer);background:#eaf4fb}
+.cables .port.wired{border-color:#c79a2e}
+.cables .port.done{border-color:var(--herbe);background:#edf9ef}
+.cables .dot{width:28px;height:28px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;
+  color:#fff;font-size:13px;font-weight:800;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.cables .code{font-family:monospace;font-size:16px;font-weight:800;letter-spacing:.06em}
+.cables .lbl{font-size:14px;line-height:1.1}
+.cables svg.links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.cables svg.links line{stroke:#c79a2e;stroke-width:4;stroke-linecap:round}
+.cables svg.links.tentative line{stroke-dasharray:7 6}
+.cables .breaker{display:block;width:100%;margin:14px 0 2px;padding:14px;border:none;border-radius:10px;cursor:pointer;
+  font-weight:800;letter-spacing:.05em;color:#fff;background:var(--herbe);box-shadow:0 3px 0 rgba(0,0,0,.15)}
+.cables .breaker:active{transform:translateY(2px);box-shadow:none}
 /* Chasse aux guêpes */
 .guepes{position:relative;height:300px;background:linear-gradient(180deg,#bfe6f5,#eaf6df);border-radius:14px;
   overflow:hidden;border:2px solid var(--soleil);margin:12px 0;touch-action:manipulation}
@@ -539,11 +557,10 @@ const STEPS = [
         indices:["Enchaînez dans l'ordre : 9h15 + 1h25 (aller) + 12 min (file) + 1h25 + 18 min (retour). Gérez bien les passages au-dessus de 60 minutes."],
         solution:"9h15 + 1h25 = 10h40 ; +12 min = 10h52 ; retour 1h25 + 18 min = 1h43 → 10h52 + 1h43 = 12h35." } },
 
-  { type:"simon", bonus:true, letter:"", art:"radio", lieu:"Le tableau électrique", titre:"Défi bonus · Mémoire",
-    histoire:"Panne générale sur le secteur B ! Un saisonnier a tout fait sauter en branchant sa plancha sur la même prise que le frigo, la clim et la friteuse. Le directeur vous montre l'ordre pour réenclencher les disjoncteurs… une seule fois. <b>Défi bonus</b> : mémorisez la séquence lumineuse qui s'allonge à chaque tour et reproduisez-la sans faute pour rétablir le courant.",
-    simonTarget:{famille:4,expert:6},
-    indices:["Regardez bien l'ordre d'allumage, puis cliquez les disjoncteurs dans le même ordre. À chaque tour réussi, une manette de plus s'ajoute à la fin.","Répétez la séquence entière dans votre tête pendant qu'elle s'allume, du premier au dernier disjoncteur."],
-    solution:"Reproduire la séquence lumineuse jusqu'à la longueur demandée (Famille 4 · Expert 6)." },
+  { type:"cables", bonus:true, letter:"", art:"radio", lieu:"Le tableau électrique", titre:"Défi bonus · Câblage",
+    histoire:"Panne générale sur le secteur B ! Un saisonnier a tout fait sauter en branchant sa plancha sur la même prise que le frigo, la clim et la friteuse, et les fils du tableau sont débranchés. <b>Défi bonus</b> : rebranchez chaque appareil sur le bon disjoncteur pour rétablir le courant.",
+    indices:["Famille : suivez le <b>plan du tableau</b> affiché au-dessus — touchez un appareil à gauche, puis le disjoncteur indiqué à droite. Expert : reliez les étiquettes <b>identiques</b> entre les deux colonnes ; certaines n'ont pas de jumeau, laissez-les.","Prenez les branchements un par un. En Expert, vérifiez bien chaque code avant d'abaisser le disjoncteur général : la moindre erreur réinitialise tout."],
+    solution:"Famille : relier chaque appareil au disjoncteur du plan. Expert : relier les codes identiques (leurres sans jumeau à ignorer) puis abaisser le disjoncteur général." },
 
   { type:"cryptex", letter:"L", art:"reservation", lieu:"L'erreur de réservation", titre:"Le bon mot du cryptex",
     histoire:"Revenons à nos fameuses erreurs de réservation — celle-ci, au moins, finit bien. Le client s'était trompé d'un mois, sa femme a fondu en larmes sur le comptoir (c'étaient leurs <b>seules vacances de l'année</b>)… alors l'équipe s'est démenée et leur a dégoté un <b>mobil-home de secours</b> au dernier moment. Ouf, vacances sauvées. Un vieux <b>cryptex</b> oublié dans un tiroir de la réception garde encore un secret de cette histoire : à vous de l'ouvrir.",
@@ -644,7 +661,7 @@ function tagFor(t){
   if(t==="morse") return '<span class="tag jeu">📻 Radio Tournels</span>';
   if(t==="registre") return '<span class="tag qr">📒 Registre</span>';
   if(t==="labyrinthe") return '<span class="tag jeu">⛳ La tournée</span>';
-  if(t==="simon") return '<span class="tag jeu">⚡ Mémoire</span>';
+  if(t==="cables") return '<span class="tag jeu">🔌 Câblage</span>';
   if(t==="guepes") return '<span class="tag jeu">🐝 Rapidité</span>';
   return '<span class="tag">🧠 Énigme</span>';
 }
@@ -705,7 +722,7 @@ function renderStep(){
       <p class="enonce">Quel mot le message épelle-t-il ?</p>${answerRow("le mot décodé")}${indicesBlock(step)}`; }
   else if(step.type==="ordre"){ body=renderOrdreBody(step)+indicesBlock(step); }
   else if(step.type==="labyrinthe"){ body=renderMazeBody()+indicesBlock(step); }
-  else if(step.type==="simon"){ body=renderSimonBody()+indicesBlock(step); }
+  else if(step.type==="cables"){ body=renderCablesBody()+indicesBlock(step); }
   else if(step.type==="guepes"){ body=renderGuepesBody()+indicesBlock(step); }
 
   $("#stepCard").innerHTML = header(step)
@@ -723,7 +740,7 @@ function renderStep(){
 function wireStep(step){
   if(step.type==="ordre"){ wireOrdre(); }
   else if(step.type==="labyrinthe"){ wireMaze(); }
-  else if(step.type==="simon"){ wireSimon(); }
+  else if(step.type==="cables"){ wireCables(); }
   else if(step.type==="guepes"){ wireGuepes(); }
   else {
     if(step.type==="morse"){ const p=()=>Audio2.playMorse(step.word); $("#morseBtn")&&$("#morseBtn").addEventListener("click",p); $("#morseReplay")&&$("#morseReplay").addEventListener("click",p); }
@@ -850,47 +867,134 @@ function wireMaze(){
   window.addEventListener("keydown",state.mazeKey);
 }
 
-/* ---------- SIMON (tableau électrique) ---------- */
-function renderSimonBody(){
-  return `<div class="obj-hint"><span class="ic">⚡</span><div>Réenclenchez les disjoncteurs <b>dans l'ordre</b> où ils s'allument. La séquence s'allonge à chaque tour réussi.</div></div>
-    <div class="simon lock" id="simon">
-      <div class="sw s0" data-k="0">1</div><div class="sw s1" data-k="1">2</div>
-      <div class="sw s2" data-k="2">3</div><div class="sw s3" data-k="3">4</div>
+/* ---------- CÂBLAGE DU TABLEAU ÉLECTRIQUE (inspiré de BLACKOUT) ---------- */
+const CBL_APPAREILS=[
+  {nom:"Frigo", col:"#3b7fe8"},{nom:"Clim", col:"#2fb6c4"},{nom:"Friteuse", col:"#e8b53b"},
+  {nom:"Plancha", col:"#e8553b"},{nom:"Pompe", col:"#3ba85b"},{nom:"Borne", col:"#7a5ea8"}
+];
+function cblShuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function cblDerangement(n){ while(true){ const p=cblShuffle([...Array(n).keys()]); if(p.every((v,i)=>v!==i)) return p; } }
+function cblCodes(n, exclude){ const D=["2","3","4","5","6"], L=["A","B","C"], all=[];
+  D.forEach(d=>L.forEach(l=>all.push(d+l))); return cblShuffle(all.filter(c=>!exclude.has(c))).slice(0,n); }
+function cblGen(exp){
+  if(exp){ // WIRE BOX : relier les codes identiques, leurres sans jumeau
+    const PAIRS=4, DEC=2, used=new Set();
+    const matched=cblCodes(PAIRS,used); matched.forEach(c=>used.add(c));
+    const dl=cblCodes(DEC,used); dl.forEach(c=>used.add(c));
+    const dr=cblCodes(DEC,used); dr.forEach(c=>used.add(c));
+    return {variant:"wirebox", need:PAIRS,
+      left: cblShuffle(matched.concat(dl)).map(code=>({code})),
+      right:cblShuffle(matched.concat(dr)).map(code=>({code}))};
+  }
+  // ROUTAGE : le plan indique quel appareil va sur quel disjoncteur
+  const n=4, app=cblShuffle(CBL_APPAREILS).slice(0,n), perm=cblDerangement(n);
+  const left = app.map((a,i)=>({nom:a.nom, col:a.col, match:perm[i]+1}));
+  const right = cblShuffle([...Array(n).keys()]).map(k=>({num:k+1}));
+  return {variant:"routage", need:n, left, right};
+}
+function renderCablesBody(){
+  return `<div class="obj-hint"><span class="ic">🔌</span><div id="cblHint"></div></div>
+    <div class="cables" id="cables"></div>
+    <p class="step-note" id="cablesStatus" style="text-align:center"></p>`;
+}
+function cblStatus(t,ok){ const el=$("#cablesStatus"); if(el){ el.innerHTML=t||""; el.style.color=ok==="ok"?"var(--herbe)":ok==="err"?"var(--rouge)":"var(--gris)"; } }
+function wireCables(){
+  const exp=state.mode==="expert";
+  const PZ=cblGen(exp);
+  state.cables={PZ, sel:null, links:[], confirmed:false};
+  const hint=$("#cblHint"); if(hint) hint.innerHTML = exp
+    ? "Reliez les étiquettes <b>identiques</b> entre les deux colonnes. Certaines n'ont pas de jumeau : laissez-les. Puis abaissez le <b>disjoncteur général</b> — la moindre erreur réinitialise tout."
+    : "Suivez le <b>plan du tableau</b> : touchez un appareil à gauche, puis le disjoncteur indiqué à droite.";
+  cblRender();
+}
+function cblRender(){
+  const c=state.cables; if(!c)return; const PZ=c.PZ, exp=PZ.variant==="wirebox";
+  const area=$("#cables"); if(!area)return;
+  let plan="";
+  if(!exp){
+    const rows=PZ.left.map(l=>`<div class="prow"><span>⚡ <b>${l.nom}</b></span><span class="arr">▸</span><span>Disjoncteur <b>n°${l.match}</b></span></div>`).join("");
+    plan=`<div class="plan"><h4>Plan du tableau</h4>${rows}</div>`;
+  }
+  const leftPorts=PZ.left.map((l,i)=> exp
+    ? `<div class="port" data-s="L" data-i="${i}"><span class="code">${l.code}</span></div>`
+    : `<div class="port" data-s="L" data-i="${i}"><span class="dot" style="background:${l.col}">⚡</span><span class="lbl">${l.nom}</span></div>`).join("");
+  const rightPorts=PZ.right.map((r,i)=> exp
+    ? `<div class="port" data-s="R" data-i="${i}"><span class="code">${r.code}</span></div>`
+    : `<div class="port" data-s="R" data-i="${i}"><span class="dot" style="background:#4a5560">${r.num}</span><span class="lbl">Disj. n°${r.num}</span></div>`).join("");
+  area.innerHTML=`${plan}
+    <div class="board" id="cblBoard">
+      <svg class="links" id="cblSvg"></svg>
+      <div class="cols"><div class="col left">${leftPorts}</div><div class="col right">${rightPorts}</div></div>
     </div>
-    <p class="step-note" id="simonStatus" style="text-align:center"></p>`;
+    ${exp?'<button class="breaker" id="cblBreaker">⏻ Abaisser le disjoncteur général</button>':''}`;
+  area.querySelectorAll(".port").forEach(p=>p.addEventListener("click",()=>cblPick(p.dataset.s,+p.dataset.i)));
+  const bk=$("#cblBreaker"); if(bk) bk.addEventListener("click",cblBreaker);
+  cblPaint();
+  cblStatus(exp?`0 / ${PZ.need} câbles reliés`:`0 / ${PZ.need} appareils branchés`);
 }
-function simonStatus(t){ const el=$("#simonStatus"); if(el) el.innerHTML=t; }
-function simonFlash(k,on){ const el=document.querySelector("#simon .s"+k); if(el) el.classList.toggle("on",on); }
-function wireSimon(){
-  const step=STEPS[state.idx]; const tgt=(step.simonTarget||{})[state.mode]||(state.mode==="expert"?6:4);
-  state.simon={seq:[],pos:0,target:tgt,lock:true};
-  $$("#simon .sw").forEach(sw=>sw.addEventListener("click",()=>simonClick(+sw.dataset.k)));
-  simonStatus("Mémorisez la séquence…");
-  setTimeout(simonNextRound,800);
+function cblDraw(){
+  const svg=$("#cblSvg"), board=$("#cblBoard"); if(!svg||!board)return;
+  const c=state.cables, br=board.getBoundingClientRect();
+  svg.setAttribute("viewBox",`0 0 ${br.width} ${br.height}`);
+  let h="";
+  c.links.forEach(lk=>{
+    const a=board.querySelector(`.port[data-s="L"][data-i="${lk.l}"]`), b=board.querySelector(`.port[data-s="R"][data-i="${lk.r}"]`);
+    if(!a||!b)return; const ar=a.getBoundingClientRect(), bb=b.getBoundingClientRect();
+    h+=`<line x1="${ar.right-br.left-6}" y1="${ar.top-br.top+ar.height/2}" x2="${bb.left-br.left+6}" y2="${bb.top-br.top+bb.height/2}"></line>`;
+  });
+  svg.innerHTML=h;
+  svg.classList.toggle("tentative", c.PZ.variant==="wirebox" && !c.confirmed);
 }
-function simonNextRound(){
-  const s=state.simon; if(!s||!$("#simon"))return;
-  s.seq.push(Math.floor(Math.random()*4)); s.pos=0; s.lock=true; $("#simon").classList.add("lock");
-  simonStatus(`Séquence : ${s.seq.length} / ${s.target}`);
-  let i=0;
-  const play=()=>{ if(!$("#simon"))return; const k=s.seq[i]; simonFlash(k,true); Audio2.tick();
-    setTimeout(()=>{ simonFlash(k,false); i++;
-      if(i<s.seq.length) setTimeout(play,230);
-      else { s.lock=false; $("#simon").classList.remove("lock"); simonStatus(`À vous ! Reproduisez les <b>${s.seq.length}</b> disjoncteurs.`); }
-    },380); };
-  setTimeout(play,520);
+function cblPaint(){
+  const c=state.cables, board=$("#cblBoard"); if(!board)return;
+  board.querySelectorAll(".port").forEach(p=>p.classList.remove("sel","wired","done"));
+  const cls=c.confirmed?"done":(c.PZ.variant==="wirebox"?"wired":"done");
+  c.links.forEach(lk=>{ const a=board.querySelector(`.port[data-s="L"][data-i="${lk.l}"]`), b=board.querySelector(`.port[data-s="R"][data-i="${lk.r}"]`);
+    if(a)a.classList.add(cls); if(b)b.classList.add(cls); });
+  if(c.sel!==null){ const a=board.querySelector(`.port[data-s="L"][data-i="${c.sel}"]`); if(a)a.classList.add("sel"); }
+  cblDraw();
 }
-function simonClick(k){
-  const s=state.simon; if(!s||s.lock)return;
-  simonFlash(k,true); Audio2.tick(); setTimeout(()=>simonFlash(k,false),170);
-  if(k===s.seq[s.pos]){ s.pos++;
-    if(s.pos===s.seq.length){
-      if(s.seq.length>=s.target){ s.lock=true; Audio2.good();
-        finishBonus(`<div class="letter-won"><div class="eyebrow">Courant rétabli</div><div class="big" style="font-size:42px">⚡ ✓</div><p class="serif-it">Tout le camping se rallume ! Beau sang-froid.</p></div>`); return; }
-      s.lock=true; Audio2.good(); simonStatus("✓ Bien joué ! Tour suivant…"); setTimeout(simonNextRound,850);
-    }
-  } else { s.lock=true; Audio2.bad(); simonStatus("💥 Mauvaise manette ! On reprend la séquence du début…"); s.seq=[]; setTimeout(simonNextRound,1200); }
+function cblPick(side,i){
+  const c=state.cables; if(!c||c.confirmed)return; const PZ=c.PZ, exp=PZ.variant==="wirebox";
+  if(side==="L"){
+    const ex=c.links.findIndex(l=>l.l===i);
+    if(ex>=0 && exp){ c.links.splice(ex,1); c.sel=null; Audio2.tick(); cblPaint(); cblCount(); return; }
+    if(ex>=0) return; // routage : déjà branché, verrouillé
+    c.sel=i; Audio2.tick(); cblPaint(); return;
+  }
+  // side R
+  const exr=c.links.findIndex(l=>l.r===i);
+  if(exr>=0 && exp){ c.links.splice(exr,1); c.sel=null; Audio2.tick(); cblPaint(); cblCount(); return; }
+  if(exr>=0) return;
+  if(c.sel===null){ cblStatus(exp?"Touchez d'abord une étiquette à GAUCHE.":"Touchez d'abord un appareil à GAUCHE.","err"); return; }
+  if(exp){
+    c.links.push({l:c.sel, r:i}); c.sel=null; Audio2.tick(); cblPaint(); cblCount(); return;
+  }
+  // routage : validation immédiate selon le plan
+  const l=PZ.left[c.sel], r=PZ.right[i];
+  if(r.num===l.match){
+    c.links.push({l:c.sel, r:i}); c.sel=null; Audio2.good(); cblPaint(); cblCount();
+    if(c.links.length===PZ.need) cblWin();
+  } else {
+    Audio2.bad(); c.sel=null; cblPaint(); cblStatus("✕ Mauvais disjoncteur — vérifiez le plan.","err");
+  }
 }
+function cblCount(){
+  const c=state.cables, exp=c.PZ.variant==="wirebox";
+  cblStatus(exp?`${c.links.length} / ${c.PZ.need} câbles reliés`:`${c.links.length} / ${c.PZ.need} appareils branchés`);
+}
+function cblBreaker(){
+  const c=state.cables; if(!c||c.PZ.variant!=="wirebox"||c.confirmed)return;
+  const PZ=c.PZ;
+  const ok = c.links.length===PZ.need && c.links.every(lk=>PZ.left[lk.l].code===PZ.right[lk.r].code);
+  if(ok){ c.confirmed=true; Audio2.good(); cblPaint(); cblWin(); }
+  else { Audio2.bad(); cblStatus("⚡ Défaut détecté — le tableau se réinitialise.","err"); c.links=[]; c.sel=null; c.confirmed=false; setTimeout(()=>{cblPaint(); cblCount();},550); }
+}
+function cblWin(){
+  Audio2.good();
+  finishBonus(`<div class="letter-won"><div class="eyebrow">Courant rétabli</div><div class="big" style="font-size:42px">⚡ ✓</div><p class="serif-it">Tout le camping se rallume ! Beau branchement.</p></div>`);
+}
+window.addEventListener("resize",()=>{ if(state&&state.cables&&document.getElementById("cblBoard")) cblDraw(); });
 
 /* ---------- CHASSE AUX GUÊPES ---------- */
 function renderGuepesBody(){
@@ -1051,7 +1155,7 @@ function unlockGm(){
     $("#gmCryptex").textContent=CRYPTEX_WORD; $("#gmCryptex2").textContent=CRYPTEX_WORD;
     $("#gmTreasure").textContent=TREASURE_CODE; $("#gmTreasure2").textContent=TREASURE_CODE; $("#gmTreasure3").textContent=TREASURE_CODE;
     $("#gmLettres").textContent=LETTRES_WORD; $("#gmLettres2").textContent=LETTRES_WORD;
-    const lbl={enigme:"Énigme",cle:"Cadenas clé",chiffres:"Cadenas 4 chiffres",qr:"QR code",ordre:"Manipulation",cryptex:"Cryptex",lettres:"Cadenas 5 lettres",morse:"Bonus · Morse",registre:"Bonus · Registre",labyrinthe:"Bonus · Labyrinthe",simon:"Bonus · Mémoire",guepes:"Bonus · Guêpes"};
+    const lbl={enigme:"Énigme",cle:"Cadenas clé",chiffres:"Cadenas 4 chiffres",qr:"QR code",ordre:"Manipulation",cryptex:"Cryptex",lettres:"Cadenas 5 lettres",morse:"Bonus · Morse",registre:"Bonus · Registre",labyrinthe:"Bonus · Labyrinthe",cables:"Bonus · Câblage",guepes:"Bonus · Guêpes"};
     $("#gmRows").innerHTML=STEPS.map(st=>{
       let rep;
       if(st.f&&st.e) rep=`F: ${st.f.reponses[0]} / E: ${st.e.reponses[0]}`;
@@ -1063,7 +1167,7 @@ function unlockGm(){
       else if(st.type==="chiffres") rep=`${CHIFFRES_CODE} → ${st.reponses[0]}`;
       else if(st.type==="morse") rep=`morse → ${st.reponses[0]}`;
       else if(st.type==="registre") rep=`registre → ${REGISTRE_ANS} → boîte-livre → ${st.reponses[0]}`;
-      else if(st.type==="simon") rep="Mémoire — séquence (F4 / E6)";
+      else if(st.type==="cables") rep="Câblage — Famille : suivre le plan ; Expert : relier codes identiques + disjoncteur général";
       else if(st.type==="guepes") rep="Rapidité — taper les guêpes (F10 / E14)";
       else rep=st.reponses?st.reponses[0]:"—";
       return `<tr><td>${st.lieu}</td><td>${lbl[st.type]}</td><td class="gm-code">${rep}</td><td class="gm-code">${st.letter||"—"}</td></tr>`;
