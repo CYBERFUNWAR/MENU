@@ -88,7 +88,7 @@ input[type=text]:focus{outline:0;border-color:var(--ciel)}
 .mcell.wall{background:#0c3b55}
 .mcell.fog{background:#082230}
 .mcell.goal::after{content:"🏠";font-size:13px}
-.mcell.boat::after{content:"🚲";font-size:13px}
+.mcell.boat::after{content:"";display:block;width:92%;height:92%;background:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCc+PGcgc3Ryb2tlPScjZmZmZmZmJyBzdHJva2Utd2lkdGg9JzAuNic+PHJlY3QgeD0nMy41JyB5PSc0JyB3aWR0aD0nMTQnIGhlaWdodD0nMS44JyByeD0nMC45JyBmaWxsPScjMTczMjRhJy8+PHJlY3QgeD0nNC42JyB5PSc1JyB3aWR0aD0nMS4yJyBoZWlnaHQ9JzYnIGZpbGw9JyMxNzMyNGEnLz48cmVjdCB4PScxNS40JyB5PSc1JyB3aWR0aD0nMS4yJyBoZWlnaHQ9JzYnIGZpbGw9JyMxNzMyNGEnLz48cGF0aCBkPSdNMy41IDE0LjUgVjExIEgxMi41IEwxNS41IDEyLjggSDIwLjUgVjE0LjUgWicgZmlsbD0nI2ZmY2YzMycvPjxyZWN0IHg9JzguNCcgeT0nOC42JyB3aWR0aD0nMycgaGVpZ2h0PSczJyByeD0nMC40JyBmaWxsPScjMTczMjRhJy8+PC9nPjxjaXJjbGUgY3g9JzcnIGN5PScxNi4yJyByPScyLjQnIGZpbGw9JyMxNzMyNGEnIHN0cm9rZT0nI2ZmZmZmZicgc3Ryb2tlLXdpZHRoPScwLjYnLz48Y2lyY2xlIGN4PScxNycgY3k9JzE2LjInIHI9JzIuNCcgZmlsbD0nIzE3MzI0YScgc3Ryb2tlPScjZmZmZmZmJyBzdHJva2Utd2lkdGg9JzAuNicvPjwvc3ZnPg==') center/contain no-repeat}
 .mcell.i0::after{content:"📬";font-size:12px}
 .mcell.i1::after{content:"🧺";font-size:12px}
 .dpad{display:flex;flex-direction:column;align-items:center;gap:6px;margin:8px 0 2px}
@@ -477,10 +477,14 @@ const STEPS = [
 
   { type:"lettres", letter:"S", art:"soleil", lieu:"Le coup de soleil", titre:"Rouges comme des écrevisses",
     histoire:"On recroise nos Belges en remontant de la plage : <b>rouges comme des écrevisses</b>, de la tête aux pieds ! Endormis <b>deux heures</b> en plein cagnard, sans parasol et surtout sans s'être tartiné <b>ce qu'il fallait</b> sur la peau. (Bonne nouvelle : l'histoire finit bien — c'est le beau-père qui a fini par venir rechercher la voiture et la caravane pour les ramener en Belgique.) Dernier cadenas de la journée : quel est donc ce fameux produit qu'ils ont oublié d'appliquer ?",
-    riddle:"Qu'ont-ils oublié d'appliquer avant de s'endormir au soleil ? Ce mot de <b>5 lettres</b> ouvre le dernier cadenas. Composez-le, ouvrez la boîte, et tapez-le sur l'ordinateur.",
-    reponses:[LETTRES_WORD],
-    indices:["Pour ne pas brûler au soleil, on prend soin de s'enduire la peau de…","C'est un mot de <b>5 lettres</b> : le produit solaire que tout le monde oublie au fond du sac."],
-    solution:"Le mot est CRÈME : il ouvre le cadenas à lettres." }
+    f:{ riddle:"Qu'ont-ils oublié d'appliquer avant de s'endormir au soleil ? Ce mot de <b>5 lettres</b> ouvre le dernier cadenas. Composez-le, ouvrez la boîte, et tapez-le sur l'ordinateur.",
+        reponses:[LETTRES_WORD],
+        indices:["Pour ne pas brûler au soleil, on prend soin de s'enduire la peau de…","C'est un mot de <b>5 lettres</b> : le produit solaire que tout le monde oublie au fond du sac."],
+        solution:"Le mot est CRÈME : il ouvre le cadenas à lettres." },
+    e:{ riddle:"Après un coup de soleil pareil, il leur faudrait une bonne couche de ce produit… dont les 5 lettres se sont mélangées sur le flacon fondu : <b>E · C · M · R · E</b>. Remettez-les dans l'ordre, composez le mot sur le cadenas, ouvrez la boîte et tapez-le.",
+        reponses:[LETTRES_WORD],
+        indices:["Anagramme de E-C-M-R-E : il commence par <b>C</b>, se termine par <b>E</b> et contient deux E."],
+        solution:"Les lettres E-C-M-R-E remises dans l'ordre donnent CRÈME, à composer sur le cadenas." } }
 ];
 
 /* ---------- ÉTAT ---------- */
@@ -552,7 +556,7 @@ function tagFor(t){
   if(t==="ordre") return '<span class="tag jeu">🧩 Manipulation</span>';
   if(t==="morse") return '<span class="tag jeu">📻 Radio Tournels</span>';
   if(t==="registre") return '<span class="tag qr">📒 Registre</span>';
-  if(t==="labyrinthe") return '<span class="tag jeu">🚲 La tournée</span>';
+  if(t==="labyrinthe") return '<span class="tag jeu">⛳ La tournée</span>';
   return '<span class="tag">🧠 Énigme</span>';
 }
 function header(step){
@@ -605,7 +609,7 @@ function renderStep(){
   else if(step.type==="chiffres"){ body=`<p class="enonce">${step.riddle}</p>${answerRow("le mot de la carte")}${indicesBlock(step)}`; }
   else if(step.type==="qr"){ body=`<div class="obj-hint"><span class="ic">📱</span><div>Trouvez le <b>QR code</b> caché près des douches et scannez-le : il contient une charade.</div></div><p class="enonce">Quel mot la charade donne-t-elle ?</p>${answerRow("le mot trouvé")}${indicesBlock(step)}`; }
   else if(step.type==="cryptex"){ body=`<p class="enonce">${step.riddle}</p>${answerRow("le code à 4 chiffres")}${indicesBlock(step)}`; }
-  else if(step.type==="lettres"){ body=`<p class="enonce">${step.riddle}</p>${answerRow("le mot de 5 lettres")}${indicesBlock(step)}`; }
+  else if(step.type==="lettres"){ const v=variant(step); body=`<p class="enonce">${v.riddle}</p>${answerRow("le mot de 5 lettres")}${indicesBlock(v)}`; }
   else if(step.type==="registre"){ body=`<div class="obj-hint"><span class="ic">📒</span><div>Prenez le <b>registre des réservations</b> imprimé remis par l'animateur.</div></div><p class="enonce">${step.riddle}</p>${answerRow("le n° d'emplacement")}${indicesBlock(step)}`; }
   else if(step.type==="morse"){ body=`<div class="obj-hint"><span class="ic">📻</span><div>Écoutez le <b>message morse</b> et déchiffrez-le avec la <b>grille morse</b> imprimée.</div></div>
       <div class="row" style="margin:8px 0"><button class="btn btn-or" id="morseBtn">▶︎ Jouer le message</button><button class="btn btn-ghost" id="morseReplay">↻ Rejouer</button></div>
@@ -742,7 +746,7 @@ function mazeMove(dir){ const m=state.maze; if(!m||m.won||m.dead)return;
   if(!m.has1&&nx===m.i1.x&&ny===m.i1.y){ m.has1=true; Audio2.good(); }
   Audio2.tick(); paintMaze(); mazeStatus();
   if(m.x===m.gx&&m.y===m.gy&&m.has0&&m.has1){ m.won=true; Audio2.good();
-    finishBonus(`<div class="letter-won"><div class="eyebrow">Tournée réussie</div><div class="big" style="font-size:42px">🚲 ✓</div><p class="serif-it">Livré dans les temps ! Vous ferez un bon saisonnier.</p></div>`); return; }
+    finishBonus(`<div class="letter-won"><div class="eyebrow">Tournée réussie</div><div class="big" style="font-size:42px">⛳ ✓</div><p class="serif-it">Livré dans les temps ! Vous ferez un bon saisonnier.</p></div>`); return; }
   if(m.x===m.gx&&m.y===m.gy){ $("#mazeStatus").innerHTML=`⚠️ Récupérez d'abord 📬 et 🧺 avant le mobil-home ! &nbsp;·&nbsp; Trajets : ${m.moves}/${m.limit}`; Audio2.bad(); }
   if(m.moves>=m.limit&&!m.won) mazeReset();
 }
