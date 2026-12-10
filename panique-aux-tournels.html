@@ -448,6 +448,7 @@ const MEDIA = {
     guepes:      "guepes.jpg",       // bonus — l'invasion des guêpes
     douche:      "douche.jpg",       // épreuve 4 — la douche
     radio:       "radio.jpg",        // bonus — Radio Tournels (morse)
+    tableau:     "tableau.jpg",      // bonus — le tableau électrique (câblage)
     caravane:    "caravane.jpg",     // épreuve 5 — l'installation
     registre:    "registre.jpg",     // bonus — le registre
     femme:       "femme.jpg",        // épreuve 6 — la femme oubliée
@@ -474,6 +475,7 @@ const ART={
   guepes:svg(SKY+GROUND,`<circle cx="175" cy="120" r="30" fill="#e8663f"/><ellipse cx="220" cy="90" rx="9" ry="6" fill="#f6b53c" stroke="#222" stroke-width="2"/><ellipse cx="255" cy="110" rx="9" ry="6" fill="#f6b53c" stroke="#222" stroke-width="2"/><line x1="200" y1="110" x2="214" y2="94" stroke="#222" stroke-width="1.5"/>`),
   douche:svg(SKY+GROUND,`<rect x="180" y="60" width="12" height="40" fill="#999"/><rect x="155" y="52" width="62" height="12" rx="4" fill="#bbb"/><g stroke="#1b8fd1" stroke-width="3"><line x1="165" y1="66" x2="162" y2="120"/><line x1="186" y1="66" x2="186" y2="120"/><line x1="207" y1="66" x2="210" y2="120"/></g>`),
   radio:svg(SKY+GROUND,`<rect x="140" y="95" width="120" height="55" rx="8" fill="#333"/><circle cx="165" cy="122" r="13" fill="#f6b53c"/><rect x="190" y="110" width="58" height="8" fill="#888"/><rect x="190" y="124" width="58" height="8" fill="#888"/><line x1="250" y1="95" x2="275" y2="60" stroke="#333" stroke-width="3"/><circle cx="275" cy="58" r="4" fill="#e8663f"/>`),
+  tableau:svg(SKY+GROUND,`<rect x="150" y="85" width="100" height="75" rx="6" fill="#ddd" stroke="#888" stroke-width="2"/><rect x="162" y="100" width="12" height="28" rx="2" fill="#fff" stroke="#555"/><rect x="180" y="100" width="12" height="28" rx="2" fill="#fff" stroke="#555"/><rect x="198" y="100" width="12" height="28" rx="2" fill="#fff" stroke="#555"/><rect x="216" y="100" width="12" height="28" rx="2" fill="#fff" stroke="#555"/><rect x="166" y="108" width="4" height="8" fill="#333"/><rect x="184" y="108" width="4" height="8" fill="#333"/><rect x="202" y="108" width="4" height="8" fill="#333"/><rect x="220" y="108" width="4" height="8" fill="#333"/><line x1="160" y1="145" x2="240" y2="145" stroke="#e8663f" stroke-width="3"/>`),
   caravane:svg(SKY+GROUND,`<rect x="120" y="100" width="160" height="50" rx="10" fill="#fff" stroke="#e8663f" stroke-width="3"/><rect x="135" y="112" width="40" height="26" fill="#8fd3f0"/><circle cx="160" cy="150" r="12" fill="#333"/><circle cx="250" cy="150" r="12" fill="#333"/><rect x="195" y="150" width="6" height="16" fill="#777"/>`),
   registre:svg(SKY+GROUND,`<rect x="140" y="70" width="120" height="82" rx="6" fill="#fff" stroke="#c9b990" stroke-width="2"/><g stroke="#ddd"><line x1="140" y1="90" x2="260" y2="90"/><line x1="140" y1="108" x2="260" y2="108"/><line x1="140" y1="126" x2="260" y2="126"/></g><rect x="148" y="96" width="60" height="8" fill="#bcd"/><rect x="148" y="114" width="60" height="8" fill="#f6b53c"/><rect x="148" y="132" width="60" height="8" fill="#bcd"/>`),
   femme:svg(SKY+GROUND,`<rect x="140" y="110" width="120" height="40" rx="12" fill="#1b8fd1"/><circle cx="165" cy="150" r="12" fill="#333"/><circle cx="240" cy="150" r="12" fill="#333"/><circle cx="175" cy="100" r="12" fill="#f6b53c"/><text x="235" y="104" font-size="26">👜</text>`),
@@ -559,7 +561,7 @@ const STEPS = [
         indices:["Enchaînez dans l'ordre : 9h15 + 1h25 (aller) + 12 min (file) + 1h25 + 18 min (retour). Gérez bien les passages au-dessus de 60 minutes."],
         solution:"9h15 + 1h25 = 10h40 ; +12 min = 10h52 ; retour 1h25 + 18 min = 1h43 → 10h52 + 1h43 = 12h35." } },
 
-  { type:"cables", bonus:true, letter:"", art:"radio", lieu:"Le tableau électrique", titre:"Défi bonus · Câblage",
+  { type:"cables", bonus:true, letter:"", art:"tableau", lieu:"Le tableau électrique", titre:"Défi bonus · Câblage",
     histoire:"Panne générale sur le secteur B ! Un saisonnier a tout fait sauter en branchant sa plancha sur la même prise que le frigo, la clim et la friteuse, et les fils du tableau sont débranchés. <b>Défi bonus</b> : rebranchez chaque appareil sur le bon disjoncteur pour rétablir le courant.",
     indices:["Famille : suivez le <b>plan du tableau</b> affiché au-dessus — touchez un appareil à gauche, puis le disjoncteur indiqué à droite. Expert : reliez les étiquettes <b>identiques</b> entre les deux colonnes ; certaines n'ont pas de jumeau, laissez-les.","Prenez les branchements un par un. En Expert, vérifiez bien chaque code avant d'abaisser le disjoncteur général : la moindre erreur réinitialise tout."],
     solution:"Famille : relier chaque appareil au disjoncteur du plan. Expert : relier les codes identiques (leurres sans jumeau à ignorer) puis abaisser le disjoncteur général." },
