@@ -445,6 +445,7 @@ const MEDIA = {
     peage:       "peage.jpg",        // épreuve 1 — le péage
     cle:         "cle.jpg",          // épreuve 2 — l'antivol / les clés
     patate:      "patates.jpg",      // épreuve 3 — les pommes de terre
+    guepes:      "guepes.jpg",       // bonus — l'invasion des guêpes
     douche:      "douche.jpg",       // épreuve 4 — la douche
     radio:       "radio.jpg",        // bonus — Radio Tournels (morse)
     caravane:    "caravane.jpg",     // épreuve 5 — l'installation
@@ -470,6 +471,7 @@ const ART={
   peage:svg(SKY+GROUND,`<rect x="60" y="60" width="16" height="90" fill="#777"/><rect x="324" y="60" width="16" height="90" fill="#777"/><rect x="60" y="56" width="280" height="16" fill="#e8663f"/><rect x="235" y="118" width="60" height="32" rx="4" fill="#fff"/><rect x="200" y="124" width="44" height="26" rx="3" fill="#1b8fd1"/>`),
   cle:svg(SKY+GROUND,`<circle cx="170" cy="100" r="26" fill="none" stroke="#f6b53c" stroke-width="10"/><rect x="190" y="95" width="80" height="10" fill="#f6b53c"/><rect x="255" y="105" width="10" height="16" fill="#f6b53c"/><rect x="235" y="105" width="8" height="12" fill="#f6b53c"/>`),
   patate:svg(SKY+GROUND,`<rect x="150" y="110" width="100" height="40" rx="6" fill="#333"/><circle cx="175" cy="130" r="10" fill="#e8663f"/><circle cx="225" cy="130" r="10" fill="#555"/><ellipse cx="200" cy="95" rx="22" ry="16" fill="#c99a5b"/>`),
+  guepes:svg(SKY+GROUND,`<circle cx="175" cy="120" r="30" fill="#e8663f"/><ellipse cx="220" cy="90" rx="9" ry="6" fill="#f6b53c" stroke="#222" stroke-width="2"/><ellipse cx="255" cy="110" rx="9" ry="6" fill="#f6b53c" stroke="#222" stroke-width="2"/><line x1="200" y1="110" x2="214" y2="94" stroke="#222" stroke-width="1.5"/>`),
   douche:svg(SKY+GROUND,`<rect x="180" y="60" width="12" height="40" fill="#999"/><rect x="155" y="52" width="62" height="12" rx="4" fill="#bbb"/><g stroke="#1b8fd1" stroke-width="3"><line x1="165" y1="66" x2="162" y2="120"/><line x1="186" y1="66" x2="186" y2="120"/><line x1="207" y1="66" x2="210" y2="120"/></g>`),
   radio:svg(SKY+GROUND,`<rect x="140" y="95" width="120" height="55" rx="8" fill="#333"/><circle cx="165" cy="122" r="13" fill="#f6b53c"/><rect x="190" y="110" width="58" height="8" fill="#888"/><rect x="190" y="124" width="58" height="8" fill="#888"/><line x1="250" y1="95" x2="275" y2="60" stroke="#333" stroke-width="3"/><circle cx="275" cy="58" r="4" fill="#e8663f"/>`),
   caravane:svg(SKY+GROUND,`<rect x="120" y="100" width="160" height="50" rx="10" fill="#fff" stroke="#e8663f" stroke-width="3"/><rect x="135" y="112" width="40" height="26" fill="#8fd3f0"/><circle cx="160" cy="150" r="12" fill="#333"/><circle cx="250" cy="150" r="12" fill="#333"/><rect x="195" y="150" width="6" height="16" fill="#777"/>`),
@@ -514,7 +516,7 @@ const STEPS = [
     indices:["Relisez l'histoire : sur quel chiffre la plaque était-elle réglée au départ ? C'est votre point de départ.","Prenez ce réglage minimum, ajoutez-lui 4, et composez le résultat sur chacune des 4 roues du cadenas."],
     solution:"Minimum = 1 ; 1 + 4 = 5, donc code 5555. La carte dans la boîte porte le mot à saisir (FRITES)." },
 
-  { type:"guepes", bonus:true, letter:"", art:"patate", lieu:"L'invasion des guêpes", titre:"Défi bonus · Rapidité",
+  { type:"guepes", bonus:true, letter:"", art:"guepes", lieu:"L'invasion des guêpes", titre:"Défi bonus · Rapidité",
     histoire:"Midi au snack du camping : à peine la friteuse allumée, un <b>nuage de guêpes</b> débarque sur les frites et sème la panique sur la terrasse ! Les clients agitent les bras, les assiettes volent… <b>Défi bonus</b> : jouez de la tapette et <b>tapez les guêpes 🐝</b> le plus vite possible avant la fin du chrono pour sauver le service.",
     indices:["Tapez directement sur chaque guêpe 🐝 avant qu'elle ne s'envole. Visez le nombre affiché avant la fin du temps.","Balayez toute la zone du regard : les guêpes surgissent partout et ne restent pas longtemps."],
     solution:"Atteindre le nombre de guêpes demandé avant la fin du chrono (Famille 10 · Expert 14)." },
