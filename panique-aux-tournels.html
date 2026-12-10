@@ -511,6 +511,11 @@ const STEPS = [
     indices:["Procédez par élimination : écartez chaque clé qui n'entre pas ou ne tourne pas sans forcer.","Une fois la bonne clé trouvée, ouvrez la boîte et recopiez le mot de la carte."],
     solution:"Une seule clé du trousseau ouvre la boîte ; le mot caché à l'intérieur est à saisir." },
 
+  { type:"cables", bonus:true, letter:"", art:"tableau", lieu:"Le tableau électrique", titre:"Défi bonus · Câblage",
+    histoire:"Panne générale sur le secteur B ! Un saisonnier a tout fait sauter en branchant sa plancha sur la même prise que le frigo, la clim et la friteuse, et les <b>fils du tableau sont arrachés</b>. <b>Défi bonus</b> : recâblez le tableau en reliant chaque fil à la bonne borne pour rétablir le courant.",
+    indices:["Famille : suivez la <b>table de routage</b> affichée au-dessus — touchez un câble (entrée) à gauche, puis la borne de la couleur indiquée à droite. Expert : reliez les étiquettes <b>identiques</b> entre les deux colonnes ; certaines n'ont pas de jumeau, laissez-les.","Prenez les câbles un par un. En Expert, vérifiez bien chaque code avant d'abaisser le disjoncteur général : la moindre erreur réinitialise tout."],
+    solution:"Famille : relier chaque câble à la borne-couleur de la table de routage (couleurs permutées). Expert : relier les codes identiques (leurres sans jumeau à ignorer) puis abaisser le disjoncteur général." },
+
   { type:"chiffres", letter:"U", art:"patate", lieu:"Les pommes de terre récalcitrantes", titre:"Monté sur « 1 » !",
     histoire:"Un client déboule à la réception, au bord de la crise : <b>cinq heures</b> que ses pommes de terre cuisent sur la plaque du mobil-home, et elles sont toujours <b>dures comme du bois</b> ! On grimpe voir : la plaque électrique était réglée sur <b>1</b>, le minimum, au lieu du maximum. Sa défense, restée dans les annales de Radio Tournels : « <i>En Belgique, le 5 est à l'opposé !</i> » En vrai, il n'avait tout simplement pas regardé les chiffres. Petit rappel qui sauve des dîners : sur une plaque, plus le chiffre est <b>grand</b>, plus ça chauffe.",
     riddle:"Aucun chiffre tout cuit ici : à vous de le retrouver ! Reprenez le réglage <b>minimum</b> sur lequel il avait laissé la plaque (relisez bien l'histoire…), puis <b>ajoutez-lui 4 crans</b>. Reportez ce résultat sur <b>chacune des 4 roues</b> du cadenas, ouvrez la boîte, et recopiez le mot inscrit sur la carte (un clin d'œil belge !).",
@@ -560,11 +565,6 @@ const STEPS = [
         reponses:["12H35","12:35","1235"],
         indices:["Enchaînez dans l'ordre : 9h15 + 1h25 (aller) + 12 min (file) + 1h25 + 18 min (retour). Gérez bien les passages au-dessus de 60 minutes."],
         solution:"9h15 + 1h25 = 10h40 ; +12 min = 10h52 ; retour 1h25 + 18 min = 1h43 → 10h52 + 1h43 = 12h35." } },
-
-  { type:"cables", bonus:true, letter:"", art:"tableau", lieu:"Le tableau électrique", titre:"Défi bonus · Câblage",
-    histoire:"Panne générale sur le secteur B ! Un saisonnier a tout fait sauter en branchant sa plancha sur la même prise que le frigo, la clim et la friteuse, et les fils du tableau sont débranchés. <b>Défi bonus</b> : rebranchez chaque appareil sur le bon disjoncteur pour rétablir le courant.",
-    indices:["Famille : suivez le <b>plan du tableau</b> affiché au-dessus — touchez un appareil à gauche, puis le disjoncteur indiqué à droite. Expert : reliez les étiquettes <b>identiques</b> entre les deux colonnes ; certaines n'ont pas de jumeau, laissez-les.","Prenez les branchements un par un. En Expert, vérifiez bien chaque code avant d'abaisser le disjoncteur général : la moindre erreur réinitialise tout."],
-    solution:"Famille : relier chaque appareil au disjoncteur du plan. Expert : relier les codes identiques (leurres sans jumeau à ignorer) puis abaisser le disjoncteur général." },
 
   { type:"cryptex", letter:"L", art:"reservation", lieu:"L'erreur de réservation", titre:"Le bon mot du cryptex",
     histoire:"Revenons à nos fameuses erreurs de réservation — celle-ci, au moins, finit bien. Le client s'était trompé d'un mois, sa femme a fondu en larmes sur le comptoir (c'étaient leurs <b>seules vacances de l'année</b>)… alors l'équipe s'est démenée et leur a dégoté un <b>mobil-home de secours</b> au dernier moment. Ouf, vacances sauvées. Un vieux <b>cryptex</b> oublié dans un tiroir de la réception garde encore un secret de cette histoire : à vous de l'ouvrir.",
@@ -872,9 +872,14 @@ function wireMaze(){
 }
 
 /* ---------- CÂBLAGE DU TABLEAU ÉLECTRIQUE (inspiré de BLACKOUT) ---------- */
-const CBL_APPAREILS=[
-  {nom:"Frigo", col:"#3b7fe8"},{nom:"Clim", col:"#2fb6c4"},{nom:"Friteuse", col:"#e8b53b"},
-  {nom:"Plancha", col:"#e8553b"},{nom:"Pompe", col:"#3ba85b"},{nom:"Borne", col:"#7a5ea8"}
+/* Palette de câbles (comme le relais BLACKOUT, adaptée au tableau d'un camping) */
+const CBL_COLORS=[
+  {id:"R", name:"ROUGE",  hex:"#e8553b"},
+  {id:"B", name:"BLEU",   hex:"#3b7fe8"},
+  {id:"V", name:"VERT",   hex:"#3ba85b"},
+  {id:"J", name:"JAUNE",  hex:"#e8b53b"},
+  {id:"M", name:"MARRON", hex:"#8a5a2b"},
+  {id:"N", name:"NOIR",   hex:"#2d3138"}
 ];
 function cblShuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 function cblDerangement(n){ while(true){ const p=cblShuffle([...Array(n).keys()]); if(p.every((v,i)=>v!==i)) return p; } }
@@ -890,10 +895,10 @@ function cblGen(exp){
       left: cblShuffle(matched.concat(dl)).map(code=>({code})),
       right:cblShuffle(matched.concat(dr)).map(code=>({code}))};
   }
-  // ROUTAGE : le plan indique quel appareil va sur quel disjoncteur
-  const n=4, app=cblShuffle(CBL_APPAREILS).slice(0,n), perm=cblDerangement(n);
-  const left = app.map((a,i)=>({nom:a.nom, col:a.col, match:perm[i]+1}));
-  const right = cblShuffle([...Array(n).keys()]).map(k=>({num:k+1}));
+  // ROUTAGE COULEURS (comme BLACKOUT) : la table indique entrée couleur -> sortie couleur
+  const n=4, pick=cblShuffle(CBL_COLORS).slice(0,n), perm=cblDerangement(n);
+  const left  = pick.map((c,i)=>({color:c, matchKey:pick[perm[i]].id}));
+  const right = cblShuffle(pick).map(c=>({color:c, key:c.id}));
   return {variant:"routage", need:n, left, right};
 }
 function renderCablesBody(){
@@ -908,23 +913,27 @@ function wireCables(){
   state.cables={PZ, sel:null, links:[], confirmed:false};
   const hint=$("#cblHint"); if(hint) hint.innerHTML = exp
     ? "Reliez les étiquettes <b>identiques</b> entre les deux colonnes. Certaines n'ont pas de jumeau : laissez-les. Puis abaissez le <b>disjoncteur général</b> — la moindre erreur réinitialise tout."
-    : "Suivez le <b>plan du tableau</b> : touchez un appareil à gauche, puis le disjoncteur indiqué à droite.";
+    : "Suivez la <b>table de routage</b> : touchez un câble (entrée) à gauche, puis la borne de la <b>couleur indiquée</b> à droite.";
   cblRender();
 }
 function cblRender(){
   const c=state.cables; if(!c)return; const PZ=c.PZ, exp=PZ.variant==="wirebox";
   const area=$("#cables"); if(!area)return;
+  const cdot=(col)=>`<span class="dot" style="background:${col.hex}">${col.id}</span>`;
   let plan="";
   if(!exp){
-    const rows=PZ.left.map(l=>`<div class="prow"><span>⚡ <b>${l.nom}</b></span><span class="arr">▸</span><span>Disjoncteur <b>n°${l.match}</b></span></div>`).join("");
-    plan=`<div class="plan"><h4>Plan du tableau</h4>${rows}</div>`;
+    const col=(id)=>CBL_COLORS.find(c=>c.id===id);
+    const rows=PZ.left.map(l=>{ const t=col(l.matchKey);
+      return `<div class="prow"><span class="chip">${cdot(l.color)}<b>${l.color.name}</b></span><span class="arr">▸</span><span class="chip">${cdot(t)}<b>${t.name}</b></span></div>`;
+    }).join("");
+    plan=`<div class="plan"><h4>⚡ Table de routage</h4>${rows}</div>`;
   }
   const leftPorts=PZ.left.map((l,i)=> exp
     ? `<div class="port" data-s="L" data-i="${i}"><span class="code">${l.code}</span></div>`
-    : `<div class="port" data-s="L" data-i="${i}"><span class="dot" style="background:${l.col}">⚡</span><span class="lbl">${l.nom}</span></div>`).join("");
+    : `<div class="port" data-s="L" data-i="${i}">${cdot(l.color)}<span class="lbl">${l.color.name}</span></div>`).join("");
   const rightPorts=PZ.right.map((r,i)=> exp
     ? `<div class="port" data-s="R" data-i="${i}"><span class="code">${r.code}</span></div>`
-    : `<div class="port" data-s="R" data-i="${i}"><span class="dot" style="background:#4a5560">${r.num}</span><span class="lbl">Disj. n°${r.num}</span></div>`).join("");
+    : `<div class="port" data-s="R" data-i="${i}">${cdot(r.color)}<span class="lbl">${r.color.name}</span></div>`).join("");
   area.innerHTML=`${plan}
     <div class="board" id="cblBoard">
       <svg class="links" id="cblSvg"></svg>
@@ -934,7 +943,7 @@ function cblRender(){
   area.querySelectorAll(".port").forEach(p=>p.addEventListener("click",()=>cblPick(p.dataset.s,+p.dataset.i)));
   const bk=$("#cblBreaker"); if(bk) bk.addEventListener("click",cblBreaker);
   cblPaint();
-  cblStatus(exp?`0 / ${PZ.need} câbles reliés`:`0 / ${PZ.need} appareils branchés`);
+  cblStatus(`0 / ${PZ.need} câbles reliés`);
 }
 function cblDraw(){
   const svg=$("#cblSvg"), board=$("#cblBoard"); if(!svg||!board)return;
@@ -970,22 +979,22 @@ function cblPick(side,i){
   const exr=c.links.findIndex(l=>l.r===i);
   if(exr>=0 && exp){ c.links.splice(exr,1); c.sel=null; Audio2.tick(); cblPaint(); cblCount(); return; }
   if(exr>=0) return;
-  if(c.sel===null){ cblStatus(exp?"Touchez d'abord une étiquette à GAUCHE.":"Touchez d'abord un appareil à GAUCHE.","err"); return; }
+  if(c.sel===null){ cblStatus(exp?"Touchez d'abord une étiquette à GAUCHE.":"Touchez d'abord un câble (entrée) à GAUCHE.","err"); return; }
   if(exp){
     c.links.push({l:c.sel, r:i}); c.sel=null; Audio2.tick(); cblPaint(); cblCount(); return;
   }
-  // routage : validation immédiate selon le plan
+  // routage couleurs : validation immédiate selon la table de routage
   const l=PZ.left[c.sel], r=PZ.right[i];
-  if(r.num===l.match){
+  if(r.key===l.matchKey){
     c.links.push({l:c.sel, r:i}); c.sel=null; Audio2.good(); cblPaint(); cblCount();
     if(c.links.length===PZ.need) cblWin();
   } else {
-    Audio2.bad(); c.sel=null; cblPaint(); cblStatus("✕ Mauvais disjoncteur — vérifiez le plan.","err");
+    Audio2.bad(); c.sel=null; cblPaint(); cblStatus("✕ Mauvais branchement — vérifiez la table de routage.","err");
   }
 }
 function cblCount(){
-  const c=state.cables, exp=c.PZ.variant==="wirebox";
-  cblStatus(exp?`${c.links.length} / ${c.PZ.need} câbles reliés`:`${c.links.length} / ${c.PZ.need} appareils branchés`);
+  const c=state.cables;
+  cblStatus(`${c.links.length} / ${c.PZ.need} câbles reliés`);
 }
 function cblBreaker(){
   const c=state.cables; if(!c||c.PZ.variant!=="wirebox"||c.confirmed)return;
@@ -1171,7 +1180,7 @@ function unlockGm(){
       else if(st.type==="chiffres") rep=`${CHIFFRES_CODE} → ${st.reponses[0]}`;
       else if(st.type==="morse") rep=`morse → ${st.reponses[0]}`;
       else if(st.type==="registre") rep=`registre → ${REGISTRE_ANS} → boîte-livre → ${st.reponses[0]}`;
-      else if(st.type==="cables") rep="Câblage — Famille : suivre le plan ; Expert : relier codes identiques + disjoncteur général";
+      else if(st.type==="cables") rep="Câblage (routage BLACKOUT) — Famille : relier chaque câble à sa borne-couleur selon la table de routage ; Expert : relier les codes identiques (leurres à ignorer) + disjoncteur général";
       else if(st.type==="guepes") rep="Rapidité — taper les guêpes (F10 / E14)";
       else rep=st.reponses?st.reponses[0]:"—";
       return `<tr><td>${st.lieu}</td><td>${lbl[st.type]}</td><td class="gm-code">${rep}</td><td class="gm-code">${st.letter||"—"}</td></tr>`;
