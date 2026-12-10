@@ -119,32 +119,78 @@ input[type=text]:focus{outline:0;border-color:var(--ciel)}
 .mcell.boat::after{content:"";display:block;width:92%;height:92%;background:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCc+PGcgc3Ryb2tlPScjZmZmZmZmJyBzdHJva2Utd2lkdGg9JzAuNic+PHJlY3QgeD0nMy41JyB5PSc0JyB3aWR0aD0nMTQnIGhlaWdodD0nMS44JyByeD0nMC45JyBmaWxsPScjMTczMjRhJy8+PHJlY3QgeD0nNC42JyB5PSc1JyB3aWR0aD0nMS4yJyBoZWlnaHQ9JzYnIGZpbGw9JyMxNzMyNGEnLz48cmVjdCB4PScxNS40JyB5PSc1JyB3aWR0aD0nMS4yJyBoZWlnaHQ9JzYnIGZpbGw9JyMxNzMyNGEnLz48cGF0aCBkPSdNMy41IDE0LjUgVjExIEgxMi41IEwxNS41IDEyLjggSDIwLjUgVjE0LjUgWicgZmlsbD0nI2ZmY2YzMycvPjxyZWN0IHg9JzguNCcgeT0nOC42JyB3aWR0aD0nMycgaGVpZ2h0PSczJyByeD0nMC40JyBmaWxsPScjMTczMjRhJy8+PC9nPjxjaXJjbGUgY3g9JzcnIGN5PScxNi4yJyByPScyLjQnIGZpbGw9JyMxNzMyNGEnIHN0cm9rZT0nI2ZmZmZmZicgc3Ryb2tlLXdpZHRoPScwLjYnLz48Y2lyY2xlIGN4PScxNycgY3k9JzE2LjInIHI9JzIuNCcgZmlsbD0nIzE3MzI0YScgc3Ryb2tlPScjZmZmZmZmJyBzdHJva2Utd2lkdGg9JzAuNicvPjwvc3ZnPg==') center/contain no-repeat}
 .mcell.i0::after{content:"📬";font-size:12px}
 .mcell.i1::after{content:"🧺";font-size:12px}
-/* Câblage du tableau électrique */
+/* ===== Tableau électrique réaliste (routage/wire-box façon BLACKOUT) ===== */
 .cables{margin:12px 0}
-.cables .plan{background:#fff6e6;border:1px solid var(--soleil);border-radius:12px;padding:10px 12px;margin-bottom:14px}
-.cables .plan h4{margin:0 0 6px;font-size:13px;letter-spacing:.04em;color:#8a5a00;text-transform:uppercase}
-.cables .prow{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:14px}
-.cables .prow .arr{color:#b07d1a;font-weight:900}
-.cables .board{position:relative;margin:4px 0}
-.cables .cols{display:flex;justify-content:space-between;gap:56px;position:relative;z-index:2}
-.cables .col{display:flex;flex-direction:column;gap:12px;flex:1;min-width:0}
-.cables .port{display:flex;align-items:center;gap:8px;background:#fff;border:3px solid #d8d2c4;border-radius:12px;
-  padding:10px 12px;cursor:pointer;user-select:none;font-weight:700;transition:border-color .1s,background .1s,transform .08s}
-.cables .col.right .port{flex-direction:row-reverse;text-align:right}
-.cables .port:active{transform:scale(.97)}
-.cables .port.sel{border-color:var(--mer);background:#eaf4fb}
-.cables .port.wired{border-color:#c79a2e}
-.cables .port.done{border-color:var(--herbe);background:#edf9ef}
-.cables .dot{width:28px;height:28px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;
-  color:#fff;font-size:13px;font-weight:800;text-shadow:0 1px 2px rgba(0,0,0,.35)}
-.cables .code{font-family:monospace;font-size:16px;font-weight:800;letter-spacing:.06em}
-.cables .lbl{font-size:14px;line-height:1.1}
-.cables svg.links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
-.cables svg.links line{stroke:#c79a2e;stroke-width:4;stroke-linecap:round}
-.cables svg.links.tentative line{stroke-dasharray:7 6}
-.cables .breaker{display:block;width:100%;margin:14px 0 2px;padding:14px;border:none;border-radius:10px;cursor:pointer;
-  font-weight:800;letter-spacing:.05em;color:#fff;background:var(--herbe);box-shadow:0 3px 0 rgba(0,0,0,.15)}
-.cables .breaker:active{transform:translateY(2px);box-shadow:none}
+.tableau{background:linear-gradient(180deg,#eceff2,#d7dce1);border:3px solid #9aa3ac;border-radius:14px;padding:12px 12px 14px;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.7), 0 8px 20px rgba(0,0,0,.22)}
+.tb-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.tb-title{color:#3a434d;font-weight:800;letter-spacing:.06em;font-size:11px;text-transform:uppercase;line-height:1.1}
+.tb-meter{display:flex;align-items:center;gap:6px;background:#0b0e11;border:2px solid #000;border-radius:6px;padding:5px 9px;
+  box-shadow:inset 0 0 12px rgba(0,0,0,.85)}
+.tb-meter .tb-mlabel{color:#67727d;font-size:9px;letter-spacing:.14em;font-weight:700}
+.tb-meter .tb-digits{font-family:ui-monospace,"Consolas",monospace;font-weight:800;font-size:23px;color:#ff5a3c;letter-spacing:.07em;
+  text-shadow:0 0 9px rgba(255,90,60,.6);min-width:70px;text-align:right;font-variant-numeric:tabular-nums}
+.tb-meter.live .tb-digits{color:#36e07a;text-shadow:0 0 11px rgba(54,224,122,.7)}
+.tb-meter .tb-unit{color:#8a949c;font-size:10px;font-weight:700}
+/* étiquette schéma (plaque style constructeur) */
+.plan{background:#fbf7ea;border:1px solid #cdbf93;border-radius:6px;padding:9px 11px;margin-bottom:12px;
+  box-shadow:inset 0 0 0 2px #fff, 0 1px 2px rgba(0,0,0,.15)}
+.plan h4{margin:0 0 7px;font-size:11px;letter-spacing:.1em;color:#7a5a12;text-transform:uppercase;font-weight:800}
+.prow{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:13px}
+.prow .chip{display:inline-flex;align-items:center;gap:6px;font-weight:700}
+.prow .arr{color:#b07d1a;font-weight:900}
+/* rail DIN + colonnes */
+.board{position:relative;margin:2px 0;padding:10px 4px;border-radius:8px;
+  background:repeating-linear-gradient(180deg,#c3c9cf 0 2px,#b4bbc2 2px 4px);
+  box-shadow:inset 0 0 0 2px #aab2ba, inset 0 3px 8px rgba(0,0,0,.18)}
+.board::before,.board::after{content:"";position:absolute;left:8px;right:8px;height:6px;border-radius:3px;
+  background:linear-gradient(180deg,#f2f4f6,#aeb6bd);box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.board::before{top:4px}.board::after{bottom:4px}
+.cols{display:flex;justify-content:space-between;gap:46px;position:relative;z-index:2;padding:6px 4px}
+.col{display:flex;flex-direction:column;gap:11px;flex:1;min-width:0}
+.col-head{font-size:9px;letter-spacing:.12em;color:#4a535c;font-weight:800;text-transform:uppercase;text-align:center;margin-bottom:2px}
+.port{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;transition:transform .08s,box-shadow .12s,border-color .1s}
+.port:active{transform:scale(.98)}
+/* GAUCHE : bornier à vis + fil coloré */
+.col.left .port{flex-direction:row;background:linear-gradient(180deg,#2f343a,#23282d);border:2px solid #15181b;border-radius:7px;
+  padding:9px 8px 9px 11px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.col.left .port .lbl{color:#e7ecf0;font-size:12px;font-weight:700;letter-spacing:.03em;margin-right:auto}
+.col.left .port .code{color:#eef3f7}
+/* DROITE : module disjoncteur */
+.col.right .port{flex-direction:row-reverse;background:linear-gradient(180deg,#ffffff,#eef0f2);border:2px solid #c2c8ce;border-radius:4px;
+  padding:7px 8px;box-shadow:0 1px 2px rgba(0,0,0,.2), inset 0 1px 0 #fff;position:relative;min-height:44px}
+.col.right .port .lbl{color:#2b3138;font-size:11px;font-weight:700;margin-right:auto;text-align:left}
+.col.right .port .code{color:#20262c}
+.brk-amp{position:absolute;top:0;left:0;right:0;height:13px;background:#c0392b;color:#fff;font-size:8px;font-weight:800;
+  letter-spacing:.06em;display:flex;align-items:center;justify-content:center;border-radius:2px 2px 0 0}
+.col.right .port{padding-top:17px}
+.brk-lever{width:14px;height:22px;flex:none;border-radius:2px;background:linear-gradient(180deg,#3a3f45,#23272b);position:relative;
+  box-shadow:inset 0 0 0 1px #000;transition:background .15s}
+.brk-lever::after{content:"";position:absolute;left:2px;right:2px;height:8px;bottom:3px;border-radius:1px;background:#d8dde2;transition:bottom .15s,background .15s}
+.port.wired .brk-lever,.port.done .brk-lever{background:linear-gradient(180deg,#2fa355,#1d7a3e)}
+.port.wired .brk-lever::after,.port.done .brk-lever::after{bottom:11px;background:#eafff1}
+/* pastille / borne couleur (vis) */
+.dot{width:26px;height:26px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;
+  color:#fff;font-size:12px;font-weight:800;text-shadow:0 1px 2px rgba(0,0,0,.4);
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.35), 0 1px 2px rgba(0,0,0,.4)}
+.col.right .port .dot{box-shadow:inset 0 0 0 2px #e7c56a, 0 1px 2px rgba(0,0,0,.4)} /* vis laiton */
+.code{font-family:ui-monospace,monospace;font-size:15px;font-weight:800;letter-spacing:.05em}
+.port.sel{outline:3px solid var(--mer);outline-offset:1px}
+/* états */
+.col.left .port.sel{border-color:var(--mer)}
+.col.left .port.wired,.col.left .port.done{border-color:#c79a2e}
+.col.right .port.wired{border-color:#2fa355}
+.col.right .port.done{border-color:#2fa355}
+/* fils (SVG) */
+svg.links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+svg.links line{stroke-width:5;stroke-linecap:round;fill:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+svg.links line.tent{stroke-dasharray:7 6;opacity:.9}
+/* disjoncteur général */
+.breaker{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:12px 0 2px;padding:14px;border:none;border-radius:8px;
+  cursor:pointer;font-weight:800;letter-spacing:.05em;color:#fff;background:linear-gradient(180deg,#d8513f,#b23a2a);
+  box-shadow:0 3px 0 #7d281c, inset 0 1px 0 rgba(255,255,255,.25);text-transform:uppercase;font-size:13px}
+.breaker:active{transform:translateY(2px);box-shadow:0 1px 0 #7d281c}
+.breaker.armed{background:linear-gradient(180deg,#2fa355,#1d7a3e);box-shadow:0 3px 0 #145229,inset 0 1px 0 rgba(255,255,255,.25)}
 /* Chasse aux guêpes */
 .guepes{position:relative;height:300px;background:linear-gradient(180deg,#bfe6f5,#eaf6df);border-radius:14px;
   overflow:hidden;border:2px solid var(--soleil);margin:12px 0;touch-action:manipulation}
@@ -885,20 +931,26 @@ function cblShuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math
 function cblDerangement(n){ while(true){ const p=cblShuffle([...Array(n).keys()]); if(p.every((v,i)=>v!==i)) return p; } }
 function cblCodes(n, exclude){ const D=["2","3","4","5","6"], L=["A","B","C"], all=[];
   D.forEach(d=>L.forEach(l=>all.push(d+l))); return cblShuffle(all.filter(c=>!exclude.has(c))).slice(0,n); }
+const CBL_AMPS=["10A","16A","20A","32A","25A","6A"];
 function cblGen(exp){
-  if(exp){ // WIRE BOX : relier les codes identiques, leurres sans jumeau
-    const PAIRS=4, DEC=2, used=new Set();
-    const matched=cblCodes(PAIRS,used); matched.forEach(c=>used.add(c));
-    const dl=cblCodes(DEC,used); dl.forEach(c=>used.add(c));
-    const dr=cblCodes(DEC,used); dr.forEach(c=>used.add(c));
+  if(exp){ // WIRE BOX : relier les codes identiques, leurres sans jumeau (5 vrais + 3 leurres/côté)
+    const PAIRS=5, DEC=3; let matched,dl,dr,dig;
+    do{
+      const used=new Set();
+      matched=cblCodes(PAIRS,used); matched.forEach(c=>used.add(c));
+      dl=cblCodes(DEC,used); dl.forEach(c=>used.add(c));
+      dr=cblCodes(DEC,used); dr.forEach(c=>used.add(c));
+      dig={}; matched.concat(dl,dr).forEach(c=>dig[c[0]]=(dig[c[0]]||0)+1);
+    }while(Object.values(dig).filter(n=>n>=2).length<2); // au moins 2 familles de chiffres confusables
+    const amps=cblShuffle(CBL_AMPS);
     return {variant:"wirebox", need:PAIRS,
       left: cblShuffle(matched.concat(dl)).map(code=>({code})),
-      right:cblShuffle(matched.concat(dr)).map(code=>({code}))};
+      right:cblShuffle(matched.concat(dr)).map((code,i)=>({code, amp:amps[i%amps.length]}))};
   }
-  // ROUTAGE COULEURS (comme BLACKOUT) : la table indique entrée couleur -> sortie couleur
-  const n=4, pick=cblShuffle(CBL_COLORS).slice(0,n), perm=cblDerangement(n);
+  // ROUTAGE COULEURS (comme BLACKOUT) : la table indique entrée couleur -> sortie couleur. 5 fils.
+  const n=5, pick=cblShuffle(CBL_COLORS).slice(0,n), perm=cblDerangement(n), amps=cblShuffle(CBL_AMPS);
   const left  = pick.map((c,i)=>({color:c, matchKey:pick[perm[i]].id}));
-  const right = cblShuffle(pick).map(c=>({color:c, key:c.id}));
+  const right = cblShuffle(pick).map((c,i)=>({color:c, key:c.id, amp:amps[i%amps.length]}));
   return {variant:"routage", need:n, left, right};
 }
 function renderCablesBody(){
@@ -907,13 +959,14 @@ function renderCablesBody(){
     <p class="step-note" id="cablesStatus" style="text-align:center"></p>`;
 }
 function cblStatus(t,ok){ const el=$("#cablesStatus"); if(el){ el.innerHTML=t||""; el.style.color=ok==="ok"?"var(--herbe)":ok==="err"?"var(--rouge)":"var(--gris)"; } }
+function cblVolt(v,live){ const el=$("#cblVolt"); if(el){ el.textContent=String(Math.round(v)).padStart(3,"0"); } const m=$("#cblMeter"); if(m) m.classList.toggle("live",!!live); }
 function wireCables(){
   const exp=state.mode==="expert";
   const PZ=cblGen(exp);
   state.cables={PZ, sel:null, links:[], confirmed:false};
   const hint=$("#cblHint"); if(hint) hint.innerHTML = exp
-    ? "Reliez les étiquettes <b>identiques</b> entre les deux colonnes. Certaines n'ont pas de jumeau : laissez-les. Puis abaissez le <b>disjoncteur général</b> — la moindre erreur réinitialise tout."
-    : "Suivez la <b>table de routage</b> : touchez un câble (entrée) à gauche, puis la borne de la <b>couleur indiquée</b> à droite.";
+    ? "Le tableau du secteur B est à recâbler. Reliez les <b>repères identiques</b> entre le bornier (gauche) et les disjoncteurs (droite). Certains repères n'ont <b>pas de jumeau</b> : laissez-les. Puis <b>armez le disjoncteur général</b> — la moindre erreur fait tout disjoncter."
+    : "Le courant a sauté. Suivez le <b>schéma de câblage</b> : touchez un fil au bornier (gauche), puis la borne du disjoncteur de la <b>couleur indiquée</b> (droite). Quand tout est câblé, <b>armez le disjoncteur général</b>.";
   cblRender();
 }
 function cblRender(){
@@ -926,37 +979,48 @@ function cblRender(){
     const rows=PZ.left.map(l=>{ const t=col(l.matchKey);
       return `<div class="prow"><span class="chip">${cdot(l.color)}<b>${l.color.name}</b></span><span class="arr">▸</span><span class="chip">${cdot(t)}<b>${t.name}</b></span></div>`;
     }).join("");
-    plan=`<div class="plan"><h4>⚡ Table de routage</h4>${rows}</div>`;
+    plan=`<div class="plan"><h4>⚡ Schéma de câblage — secteur B</h4>${rows}</div>`;
   }
   const leftPorts=PZ.left.map((l,i)=> exp
-    ? `<div class="port" data-s="L" data-i="${i}"><span class="code">${l.code}</span></div>`
-    : `<div class="port" data-s="L" data-i="${i}">${cdot(l.color)}<span class="lbl">${l.color.name}</span></div>`).join("");
+    ? `<div class="port" data-s="L" data-i="${i}"><span class="lbl">Fil</span><span class="code">${l.code}</span></div>`
+    : `<div class="port" data-s="L" data-i="${i}"><span class="lbl">${l.color.name}</span>${cdot(l.color)}</div>`).join("");
   const rightPorts=PZ.right.map((r,i)=> exp
-    ? `<div class="port" data-s="R" data-i="${i}"><span class="code">${r.code}</span></div>`
-    : `<div class="port" data-s="R" data-i="${i}">${cdot(r.color)}<span class="lbl">${r.color.name}</span></div>`).join("");
-  area.innerHTML=`${plan}
-    <div class="board" id="cblBoard">
-      <svg class="links" id="cblSvg"></svg>
-      <div class="cols"><div class="col left">${leftPorts}</div><div class="col right">${rightPorts}</div></div>
-    </div>
-    ${exp?'<button class="breaker" id="cblBreaker">⏻ Abaisser le disjoncteur général</button>':''}`;
+    ? `<div class="port" data-s="R" data-i="${i}"><span class="brk-amp">${r.amp}</span><span class="brk-lever"></span><span class="code">${r.code}</span><span class="dot" style="background:#8a6d3b">⎓</span></div>`
+    : `<div class="port" data-s="R" data-i="${i}"><span class="brk-amp">${r.amp}</span><span class="brk-lever"></span><span class="lbl">${r.color.name}</span>${cdot(r.color)}</div>`).join("");
+  area.innerHTML=`<div class="tableau">
+      <div class="tb-top">
+        <div class="tb-title">Tableau<br>secteur B</div>
+        <div class="tb-meter" id="cblMeter"><span class="tb-mlabel">VOLT</span><span class="tb-digits" id="cblVolt">000</span><span class="tb-unit">V~</span></div>
+      </div>
+      ${plan}
+      <div class="board" id="cblBoard">
+        <svg class="links" id="cblSvg"></svg>
+        <div class="cols">
+          <div class="col left"><div class="col-head">Bornier</div>${leftPorts}</div>
+          <div class="col right"><div class="col-head">Disjoncteurs</div>${rightPorts}</div>
+        </div>
+      </div>
+      <button class="breaker" id="cblBreaker">⏻ Armer le disjoncteur général</button>
+    </div>`;
   area.querySelectorAll(".port").forEach(p=>p.addEventListener("click",()=>cblPick(p.dataset.s,+p.dataset.i)));
   const bk=$("#cblBreaker"); if(bk) bk.addEventListener("click",cblBreaker);
   cblPaint();
+  cblVolt(0,false);
   cblStatus(`0 / ${PZ.need} câbles reliés`);
 }
 function cblDraw(){
   const svg=$("#cblSvg"), board=$("#cblBoard"); if(!svg||!board)return;
   const c=state.cables, br=board.getBoundingClientRect();
   svg.setAttribute("viewBox",`0 0 ${br.width} ${br.height}`);
+  const tent = c.PZ.variant==="wirebox" && !c.confirmed;
   let h="";
   c.links.forEach(lk=>{
     const a=board.querySelector(`.port[data-s="L"][data-i="${lk.l}"]`), b=board.querySelector(`.port[data-s="R"][data-i="${lk.r}"]`);
     if(!a||!b)return; const ar=a.getBoundingClientRect(), bb=b.getBoundingClientRect();
-    h+=`<line x1="${ar.right-br.left-6}" y1="${ar.top-br.top+ar.height/2}" x2="${bb.left-br.left+6}" y2="${bb.top-br.top+bb.height/2}"></line>`;
+    const col=lk.hex||"#c98a3c";
+    h+=`<line class="${tent?'tent':''}" stroke="${col}" x1="${ar.right-br.left-6}" y1="${ar.top-br.top+ar.height/2}" x2="${bb.left-br.left+6}" y2="${bb.top-br.top+bb.height/2}"></line>`;
   });
   svg.innerHTML=h;
-  svg.classList.toggle("tentative", c.PZ.variant==="wirebox" && !c.confirmed);
 }
 function cblPaint(){
   const c=state.cables, board=$("#cblBoard"); if(!board)return;
@@ -979,33 +1043,44 @@ function cblPick(side,i){
   const exr=c.links.findIndex(l=>l.r===i);
   if(exr>=0 && exp){ c.links.splice(exr,1); c.sel=null; Audio2.tick(); cblPaint(); cblCount(); return; }
   if(exr>=0) return;
-  if(c.sel===null){ cblStatus(exp?"Touchez d'abord une étiquette à GAUCHE.":"Touchez d'abord un câble (entrée) à GAUCHE.","err"); return; }
+  if(c.sel===null){ cblStatus(exp?"Touchez d'abord un repère du BORNIER (gauche).":"Touchez d'abord un fil du BORNIER (gauche).","err"); return; }
   if(exp){
-    c.links.push({l:c.sel, r:i}); c.sel=null; Audio2.tick(); cblPaint(); cblCount(); return;
+    c.links.push({l:c.sel, r:i, hex:"#c98a3c"}); c.sel=null; Audio2.tick(); cblPaint(); cblCount(); return;
   }
-  // routage couleurs : validation immédiate selon la table de routage
+  // routage couleurs : validation immédiate selon le schéma
   const l=PZ.left[c.sel], r=PZ.right[i];
   if(r.key===l.matchKey){
-    c.links.push({l:c.sel, r:i}); c.sel=null; Audio2.good(); cblPaint(); cblCount();
-    if(c.links.length===PZ.need) cblWin();
+    c.links.push({l:c.sel, r:i, hex:l.color.hex}); c.sel=null; Audio2.good(); cblPaint(); cblCount();
   } else {
-    Audio2.bad(); c.sel=null; cblPaint(); cblStatus("✕ Mauvais branchement — vérifiez la table de routage.","err");
+    Audio2.bad(); c.sel=null; cblPaint(); cblStatus("✕ Mauvaise borne — vérifiez le schéma de câblage.","err");
   }
 }
 function cblCount(){
-  const c=state.cables;
-  cblStatus(`${c.links.length} / ${c.PZ.need} câbles reliés`);
+  const c=state.cables, PZ=c.PZ;
+  cblVolt(Math.min(c.links.length/PZ.need,1)*230, false);
+  const bk=$("#cblBreaker"); if(bk) bk.classList.toggle("armed", c.links.length===PZ.need);
+  const full=c.links.length===PZ.need;
+  cblStatus(full ? `${c.links.length} / ${PZ.need} câbles — <b>armez le disjoncteur général</b>` : `${c.links.length} / ${PZ.need} câbles reliés`, full?"ok":null);
 }
 function cblBreaker(){
-  const c=state.cables; if(!c||c.PZ.variant!=="wirebox"||c.confirmed)return;
-  const PZ=c.PZ;
-  const ok = c.links.length===PZ.need && c.links.every(lk=>PZ.left[lk.l].code===PZ.right[lk.r].code);
+  const c=state.cables; if(!c||c.confirmed)return; const PZ=c.PZ;
+  if(c.links.length<PZ.need){ Audio2.bad(); cblStatus("⚠ Branchez d'abord tous les câbles avant d'armer.","err"); return; }
+  const ok = PZ.variant==="wirebox"
+    ? c.links.every(lk=>PZ.left[lk.l].code===PZ.right[lk.r].code)   // repères identiques
+    : c.links.every(lk=>PZ.right[lk.r].key===PZ.left[lk.l].matchKey); // (déjà validé au branchement)
   if(ok){ c.confirmed=true; Audio2.good(); cblPaint(); cblWin(); }
-  else { Audio2.bad(); cblStatus("⚡ Défaut détecté — le tableau se réinitialise.","err"); c.links=[]; c.sel=null; c.confirmed=false; setTimeout(()=>{cblPaint(); cblCount();},550); }
+  else { Audio2.bad(); cblStatus("⚡ Défaut détecté — le tableau disjoncte, tout est réinitialisé.","err");
+    c.links=[]; c.sel=null; c.confirmed=false; const bk=$("#cblBreaker"); if(bk) bk.classList.remove("armed");
+    setTimeout(()=>{cblPaint(); cblVolt(0,false); cblCount();},650); }
 }
 function cblWin(){
   Audio2.good();
-  finishBonus(`<div class="letter-won"><div class="eyebrow">Courant rétabli</div><div class="big" style="font-size:42px">⚡ ✓</div><p class="serif-it">Tout le camping se rallume ! Beau branchement.</p></div>`);
+  // montée du voltmètre jusqu'à 230 V
+  let v=0; const m=$("#cblMeter"); if(m) m.classList.add("live");
+  const iv=setInterval(()=>{ v+=Math.random()*40+20; if(v>=230){ v=230; clearInterval(iv); } cblVolt(v,true); },60);
+  setTimeout(()=>{
+    finishBonus(`<div class="letter-won"><div class="eyebrow">Courant rétabli · 230 V</div><div class="big" style="font-size:42px">⚡ ✓</div><p class="serif-it">Le tableau tient, tout le camping se rallume ! Beau travail d'électricien.</p></div>`);
+  }, 700);
 }
 window.addEventListener("resize",()=>{ if(state&&state.cables&&document.getElementById("cblBoard")) cblDraw(); });
 
