@@ -119,6 +119,21 @@ input[type=text]:focus{outline:0;border-color:var(--ciel)}
 .mcell.boat::after{content:"";display:block;width:92%;height:92%;background:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCc+PGcgc3Ryb2tlPScjZmZmZmZmJyBzdHJva2Utd2lkdGg9JzAuNic+PHJlY3QgeD0nMy41JyB5PSc0JyB3aWR0aD0nMTQnIGhlaWdodD0nMS44JyByeD0nMC45JyBmaWxsPScjMTczMjRhJy8+PHJlY3QgeD0nNC42JyB5PSc1JyB3aWR0aD0nMS4yJyBoZWlnaHQ9JzYnIGZpbGw9JyMxNzMyNGEnLz48cmVjdCB4PScxNS40JyB5PSc1JyB3aWR0aD0nMS4yJyBoZWlnaHQ9JzYnIGZpbGw9JyMxNzMyNGEnLz48cGF0aCBkPSdNMy41IDE0LjUgVjExIEgxMi41IEwxNS41IDEyLjggSDIwLjUgVjE0LjUgWicgZmlsbD0nI2ZmY2YzMycvPjxyZWN0IHg9JzguNCcgeT0nOC42JyB3aWR0aD0nMycgaGVpZ2h0PSczJyByeD0nMC40JyBmaWxsPScjMTczMjRhJy8+PC9nPjxjaXJjbGUgY3g9JzcnIGN5PScxNi4yJyByPScyLjQnIGZpbGw9JyMxNzMyNGEnIHN0cm9rZT0nI2ZmZmZmZicgc3Ryb2tlLXdpZHRoPScwLjYnLz48Y2lyY2xlIGN4PScxNycgY3k9JzE2LjInIHI9JzIuNCcgZmlsbD0nIzE3MzI0YScgc3Ryb2tlPScjZmZmZmZmJyBzdHJva2Utd2lkdGg9JzAuNicvPjwvc3ZnPg==') center/contain no-repeat}
 .mcell.i0::after{content:"📬";font-size:12px}
 .mcell.i1::after{content:"🧺";font-size:12px}
+/* Simon (tableau électrique) */
+.simon{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:320px;margin:12px auto}
+.simon .sw{aspect-ratio:1.7;border-radius:12px;border:3px solid rgba(0,0,0,.12);cursor:pointer;opacity:.45;
+  transition:opacity .08s,transform .08s,box-shadow .08s;display:flex;align-items:center;justify-content:center;
+  font-size:24px;font-weight:800;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35);user-select:none}
+.simon .sw.on{opacity:1;transform:scale(1.05);box-shadow:0 0 22px 5px rgba(255,255,255,.75)}
+.simon .s0{background:#e8553b}.simon .s1{background:#3ba85b}.simon .s2{background:#3b7fe8}.simon .s3{background:#e8b53b}
+.simon.lock{pointer-events:none}
+/* Chasse aux guêpes */
+.guepes{position:relative;height:300px;background:linear-gradient(180deg,#bfe6f5,#eaf6df);border-radius:14px;
+  overflow:hidden;border:2px solid var(--soleil);margin:12px 0;touch-action:manipulation}
+.guepes .bug{position:absolute;font-size:34px;cursor:pointer;user-select:none;will-change:transform,top,left;line-height:1}
+.guepes .bug:active{transform:scale(.82)}
+.guepes .pop{animation:pop .22s ease forwards;pointer-events:none}
+@keyframes pop{to{transform:scale(1.9);opacity:0}}
 .dpad{display:flex;flex-direction:column;align-items:center;gap:6px;margin:8px 0 2px}
 .dpad-mid{display:flex;gap:6px}
 .dbtn{min-width:56px;font-size:18px;padding:9px 12px;touch-action:manipulation}
@@ -487,6 +502,11 @@ const STEPS = [
     indices:["Scannez le QR caché près des douches : il contient la charade à résoudre.","Cherchez le nom savant de la <b>poignée unique</b> qui règle d'un seul geste l'eau chaude et l'eau froide."],
     solution:"Le QR mène à MITIGEUR, la poignée de la douche." },
 
+  { type:"guepes", bonus:true, letter:"", art:"patate", lieu:"L'invasion des guêpes", titre:"Défi bonus · Rapidité",
+    histoire:"Midi au snack du camping : à peine la friteuse allumée, un <b>nuage de guêpes</b> débarque sur les frites et sème la panique sur la terrasse ! Les clients agitent les bras, les assiettes volent… <b>Défi bonus</b> : jouez de la tapette et <b>tapez les guêpes 🐝</b> le plus vite possible avant la fin du chrono pour sauver le service.",
+    indices:["Tapez directement sur chaque guêpe 🐝 avant qu'elle ne s'envole. Visez le nombre affiché avant la fin du temps.","Balayez toute la zone du regard : les guêpes surgissent partout et ne restent pas longtemps."],
+    solution:"Atteindre le nombre de guêpes demandé avant la fin du chrono (Famille 10 · Expert 14)." },
+
   { type:"morse", bonus:true, letter:"", art:"radio", lieu:"Radio Tournels", titre:"Défi bonus · Message codé",
     histoire:"Il y a un truc bien à nous, ici : la fameuse <b>« Radio Tournels »</b>. Avec <b>220 saisonniers</b> l'été, l'info circule de talkie en talkie à la vitesse de la lumière — et au passage, elle se déforme, s'exagère, et finit carrément <b>inventée</b> ! Un saisonnier farceur a même glissé un message en <b>morse</b> sur les ondes, histoire de brouiller un peu plus les pistes. <b>Défi bonus</b> : à vous de le décoder (pas de lettre à gagner, juste l'honneur sacré de la radio du camping !).",
     word:MORSE_WORD,
@@ -518,6 +538,12 @@ const STEPS = [
         reponses:["12H35","12:35","1235"],
         indices:["Enchaînez dans l'ordre : 9h15 + 1h25 (aller) + 12 min (file) + 1h25 + 18 min (retour). Gérez bien les passages au-dessus de 60 minutes."],
         solution:"9h15 + 1h25 = 10h40 ; +12 min = 10h52 ; retour 1h25 + 18 min = 1h43 → 10h52 + 1h43 = 12h35." } },
+
+  { type:"simon", bonus:true, letter:"", art:"radio", lieu:"Le tableau électrique", titre:"Défi bonus · Mémoire",
+    histoire:"Panne générale sur le secteur B ! Un saisonnier a tout fait sauter en branchant sa plancha sur la même prise que le frigo, la clim et la friteuse. Le directeur vous montre l'ordre pour réenclencher les disjoncteurs… une seule fois. <b>Défi bonus</b> : mémorisez la séquence lumineuse qui s'allonge à chaque tour et reproduisez-la sans faute pour rétablir le courant.",
+    simonTarget:{famille:4,expert:6},
+    indices:["Regardez bien l'ordre d'allumage, puis cliquez les disjoncteurs dans le même ordre. À chaque tour réussi, une manette de plus s'ajoute à la fin.","Répétez la séquence entière dans votre tête pendant qu'elle s'allume, du premier au dernier disjoncteur."],
+    solution:"Reproduire la séquence lumineuse jusqu'à la longueur demandée (Famille 4 · Expert 6)." },
 
   { type:"cryptex", letter:"L", art:"reservation", lieu:"L'erreur de réservation", titre:"Le bon mot du cryptex",
     histoire:"Revenons à nos fameuses erreurs de réservation — celle-ci, au moins, finit bien. Le client s'était trompé d'un mois, sa femme a fondu en larmes sur le comptoir (c'étaient leurs <b>seules vacances de l'année</b>)… alors l'équipe s'est démenée et leur a dégoté un <b>mobil-home de secours</b> au dernier moment. Ouf, vacances sauvées. Un vieux <b>cryptex</b> oublié dans un tiroir de la réception garde encore un secret de cette histoire : à vous de l'ouvrir.",
@@ -618,6 +644,8 @@ function tagFor(t){
   if(t==="morse") return '<span class="tag jeu">📻 Radio Tournels</span>';
   if(t==="registre") return '<span class="tag qr">📒 Registre</span>';
   if(t==="labyrinthe") return '<span class="tag jeu">⛳ La tournée</span>';
+  if(t==="simon") return '<span class="tag jeu">⚡ Mémoire</span>';
+  if(t==="guepes") return '<span class="tag jeu">🐝 Rapidité</span>';
   return '<span class="tag">🧠 Énigme</span>';
 }
 function header(step){
@@ -677,6 +705,8 @@ function renderStep(){
       <p class="enonce">Quel mot le message épelle-t-il ?</p>${answerRow("le mot décodé")}${indicesBlock(step)}`; }
   else if(step.type==="ordre"){ body=renderOrdreBody(step)+indicesBlock(step); }
   else if(step.type==="labyrinthe"){ body=renderMazeBody()+indicesBlock(step); }
+  else if(step.type==="simon"){ body=renderSimonBody()+indicesBlock(step); }
+  else if(step.type==="guepes"){ body=renderGuepesBody()+indicesBlock(step); }
 
   $("#stepCard").innerHTML = header(step)
     + `<div id="revealWrap" style="text-align:center;margin:20px 0 6px"><button class="btn btn-go btn-reveal" id="revealBtn">Découvrir l'épreuve&nbsp;→</button></div>`
@@ -693,6 +723,8 @@ function renderStep(){
 function wireStep(step){
   if(step.type==="ordre"){ wireOrdre(); }
   else if(step.type==="labyrinthe"){ wireMaze(); }
+  else if(step.type==="simon"){ wireSimon(); }
+  else if(step.type==="guepes"){ wireGuepes(); }
   else {
     if(step.type==="morse"){ const p=()=>Audio2.playMorse(step.word); $("#morseBtn")&&$("#morseBtn").addEventListener("click",p); $("#morseReplay")&&$("#morseReplay").addEventListener("click",p); }
     const input=$("#ansInput");
@@ -818,6 +850,88 @@ function wireMaze(){
   window.addEventListener("keydown",state.mazeKey);
 }
 
+/* ---------- SIMON (tableau électrique) ---------- */
+function renderSimonBody(){
+  return `<div class="obj-hint"><span class="ic">⚡</span><div>Réenclenchez les disjoncteurs <b>dans l'ordre</b> où ils s'allument. La séquence s'allonge à chaque tour réussi.</div></div>
+    <div class="simon lock" id="simon">
+      <div class="sw s0" data-k="0">1</div><div class="sw s1" data-k="1">2</div>
+      <div class="sw s2" data-k="2">3</div><div class="sw s3" data-k="3">4</div>
+    </div>
+    <p class="step-note" id="simonStatus" style="text-align:center"></p>`;
+}
+function simonStatus(t){ const el=$("#simonStatus"); if(el) el.innerHTML=t; }
+function simonFlash(k,on){ const el=document.querySelector("#simon .s"+k); if(el) el.classList.toggle("on",on); }
+function wireSimon(){
+  const step=STEPS[state.idx]; const tgt=(step.simonTarget||{})[state.mode]||(state.mode==="expert"?6:4);
+  state.simon={seq:[],pos:0,target:tgt,lock:true};
+  $$("#simon .sw").forEach(sw=>sw.addEventListener("click",()=>simonClick(+sw.dataset.k)));
+  simonStatus("Mémorisez la séquence…");
+  setTimeout(simonNextRound,800);
+}
+function simonNextRound(){
+  const s=state.simon; if(!s||!$("#simon"))return;
+  s.seq.push(Math.floor(Math.random()*4)); s.pos=0; s.lock=true; $("#simon").classList.add("lock");
+  simonStatus(`Séquence : ${s.seq.length} / ${s.target}`);
+  let i=0;
+  const play=()=>{ if(!$("#simon"))return; const k=s.seq[i]; simonFlash(k,true); Audio2.tick();
+    setTimeout(()=>{ simonFlash(k,false); i++;
+      if(i<s.seq.length) setTimeout(play,230);
+      else { s.lock=false; $("#simon").classList.remove("lock"); simonStatus(`À vous ! Reproduisez les <b>${s.seq.length}</b> disjoncteurs.`); }
+    },380); };
+  setTimeout(play,520);
+}
+function simonClick(k){
+  const s=state.simon; if(!s||s.lock)return;
+  simonFlash(k,true); Audio2.tick(); setTimeout(()=>simonFlash(k,false),170);
+  if(k===s.seq[s.pos]){ s.pos++;
+    if(s.pos===s.seq.length){
+      if(s.seq.length>=s.target){ s.lock=true; Audio2.good();
+        finishBonus(`<div class="letter-won"><div class="eyebrow">Courant rétabli</div><div class="big" style="font-size:42px">⚡ ✓</div><p class="serif-it">Tout le camping se rallume ! Beau sang-froid.</p></div>`); return; }
+      s.lock=true; Audio2.good(); simonStatus("✓ Bien joué ! Tour suivant…"); setTimeout(simonNextRound,850);
+    }
+  } else { s.lock=true; Audio2.bad(); simonStatus("💥 Mauvaise manette ! On reprend la séquence du début…"); s.seq=[]; setTimeout(simonNextRound,1200); }
+}
+
+/* ---------- CHASSE AUX GUÊPES ---------- */
+function renderGuepesBody(){
+  return `<div class="obj-hint"><span class="ic">🐝</span><div>Les guêpes foncent sur les frites ! <b>Tapez-les</b> avant qu'elles ne s'envolent. Atteignez l'objectif avant la fin du chrono.</div></div>
+    <div class="guepes" id="guepes"></div>
+    <p class="step-note" id="guepesStatus" style="text-align:center"></p>`;
+}
+function guepesStatus(){ const g=state.guepes; const el=$("#guepesStatus"); if(!g||!el)return;
+  el.innerHTML=`🐝 <b>${g.hits} / ${g.target}</b> &nbsp;·&nbsp; ⏱️ ${g.timeLeft}s`; }
+function guepesSpawn(exp){
+  const area=$("#guepes"); if(!area)return; const g=state.guepes; if(!g||g.done)return;
+  const bug=document.createElement("div"); bug.className="bug"; bug.textContent="🐝";
+  const w=Math.max(10,area.clientWidth-40), h=Math.max(10,area.clientHeight-40);
+  bug.style.left=Math.random()*w+"px"; bug.style.top=Math.random()*h+"px";
+  const life=exp?850:1150;
+  const to=setTimeout(()=>{ if(bug.parentElement) bug.remove(); }, life);
+  const hit=ev=>{ ev.preventDefault(); if(g.done)return; clearTimeout(to); bug.classList.add("pop"); Audio2.good();
+    g.hits++; guepesStatus(); setTimeout(()=>bug.remove(),220);
+    if(g.hits>=g.target) guepesEnd(true); };
+  bug.addEventListener("click",hit);
+  area.appendChild(bug);
+}
+function wireGuepes(){
+  const exp=state.mode==="expert";
+  const area=$("#guepes"); if(area) area.innerHTML="";
+  state.guepes={hits:0,target:exp?14:10,timeLeft:exp?18:22,done:false,spawnT:null,tickT:null};
+  guepesStatus();
+  state.guepes.tickT=setInterval(()=>{ const g=state.guepes; if(!g||g.done)return; g.timeLeft--; guepesStatus();
+    if(g.timeLeft<=0) guepesEnd(false); },1000);
+  const spawn=()=>{ const g=state.guepes; if(!g||g.done||!$("#guepes"))return; guepesSpawn(exp); g.spawnT=setTimeout(spawn,exp?620:820); };
+  setTimeout(spawn,400);
+}
+function guepesEnd(win){
+  const g=state.guepes; if(!g||g.done)return; g.done=true;
+  if(g.spawnT)clearTimeout(g.spawnT); if(g.tickT)clearInterval(g.tickT);
+  $$("#guepes .bug").forEach(b=>b.remove());
+  if(win){ Audio2.good(); finishBonus(`<div class="letter-won"><div class="eyebrow">Frites sauvées</div><div class="big" style="font-size:42px">🐝 ✓</div><p class="serif-it">Plus une guêpe à l'horizon — le service est sauvé !</p></div>`); }
+  else { Audio2.bad(); const el=$("#guepesStatus"); if(el) el.innerHTML=`⏱️ Temps écoulé ! (${g.hits}/${g.target}) — <a href="#" class="back" id="guepesRetry">↻ Réessayer</a>`;
+    const r=$("#guepesRetry"); if(r) r.addEventListener("click",e=>{e.preventDefault(); wireGuepes();}); }
+}
+
 /* ---------- VÉRIFICATION ---------- */
 function checkAnswer(){
   const v=variant(STEPS[state.idx]); const inp=$("#ansInput"); if(!inp)return;
@@ -937,7 +1051,7 @@ function unlockGm(){
     $("#gmCryptex").textContent=CRYPTEX_WORD; $("#gmCryptex2").textContent=CRYPTEX_WORD;
     $("#gmTreasure").textContent=TREASURE_CODE; $("#gmTreasure2").textContent=TREASURE_CODE; $("#gmTreasure3").textContent=TREASURE_CODE;
     $("#gmLettres").textContent=LETTRES_WORD; $("#gmLettres2").textContent=LETTRES_WORD;
-    const lbl={enigme:"Énigme",cle:"Cadenas clé",chiffres:"Cadenas 4 chiffres",qr:"QR code",ordre:"Manipulation",cryptex:"Cryptex",lettres:"Cadenas 5 lettres",morse:"Bonus · Morse",registre:"Bonus · Registre",labyrinthe:"Bonus · Labyrinthe"};
+    const lbl={enigme:"Énigme",cle:"Cadenas clé",chiffres:"Cadenas 4 chiffres",qr:"QR code",ordre:"Manipulation",cryptex:"Cryptex",lettres:"Cadenas 5 lettres",morse:"Bonus · Morse",registre:"Bonus · Registre",labyrinthe:"Bonus · Labyrinthe",simon:"Bonus · Mémoire",guepes:"Bonus · Guêpes"};
     $("#gmRows").innerHTML=STEPS.map(st=>{
       let rep;
       if(st.f&&st.e) rep=`F: ${st.f.reponses[0]} / E: ${st.e.reponses[0]}`;
@@ -949,7 +1063,9 @@ function unlockGm(){
       else if(st.type==="chiffres") rep=`${CHIFFRES_CODE} → ${st.reponses[0]}`;
       else if(st.type==="morse") rep=`morse → ${st.reponses[0]}`;
       else if(st.type==="registre") rep=`registre → ${REGISTRE_ANS} → boîte-livre → ${st.reponses[0]}`;
-      else rep=st.reponses[0];
+      else if(st.type==="simon") rep="Mémoire — séquence (F4 / E6)";
+      else if(st.type==="guepes") rep="Rapidité — taper les guêpes (F10 / E14)";
+      else rep=st.reponses?st.reponses[0]:"—";
       return `<tr><td>${st.lieu}</td><td>${lbl[st.type]}</td><td class="gm-code">${rep}</td><td class="gm-code">${st.letter||"—"}</td></tr>`;
     }).join("");
     $("#gmGate").style.display="none"; $("#gmContent").style.display="block";
