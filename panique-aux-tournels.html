@@ -130,7 +130,7 @@ input[type=text]:focus{outline:0;border-color:var(--ciel)}
 /* Chasse aux guêpes */
 .guepes{position:relative;height:300px;background:linear-gradient(180deg,#bfe6f5,#eaf6df);border-radius:14px;
   overflow:hidden;border:2px solid var(--soleil);margin:12px 0;touch-action:manipulation}
-.guepes .bug{position:absolute;font-size:34px;cursor:pointer;user-select:none;will-change:transform,top,left;line-height:1}
+.guepes .bug{position:absolute;font-size:42px;cursor:pointer;user-select:none;will-change:transform,top,left;line-height:1}
 .guepes .bug:active{transform:scale(.82)}
 .guepes .pop{animation:pop .22s ease forwards;pointer-events:none}
 @keyframes pop{to{transform:scale(1.9);opacity:0}}
@@ -916,7 +916,7 @@ function guepesSpawn(exp){
 function wireGuepes(){
   const exp=state.mode==="expert";
   const area=$("#guepes"); if(area) area.innerHTML="";
-  state.guepes={hits:0,target:exp?14:10,timeLeft:exp?18:22,done:false,spawnT:null,tickT:null};
+  state.guepes={hits:0,target:exp?14:10,timeLeft:exp?20:24,done:false,spawnT:null,tickT:null};
   guepesStatus();
   state.guepes.tickT=setInterval(()=>{ const g=state.guepes; if(!g||g.done)return; g.timeLeft--; guepesStatus();
     if(g.timeLeft<=0) guepesEnd(false); },1000);
