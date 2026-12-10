@@ -238,6 +238,7 @@ summary{font-family:'Fredoka';font-size:16px;cursor:pointer;padding:8px 0;color:
       Bravo, vous avez survécu à la journée d'essai ! Vous avez réuni les <b>8 lettres</b> glanées en chemin.
       Reconstituez le mot et tapez-le pour décrocher votre place dans l'équipe des Tournels.
     </p>
+    <p class="step-note" id="finalTwist" style="color:#b85c00;font-weight:700;text-align:left"></p>
     <div class="field"><label>Le mot secret (8 lettres)</label>
       <div class="ans-row"><input type="text" id="finalInput" maxlength="8" placeholder="• • • • • • • •"><button class="btn btn-go" id="finalBtn">Valider</button></div>
     </div>
@@ -513,17 +514,21 @@ const STEPS = [
         reponses:["10H40","10:40","1040"],
         indices:["Ajoutez la durée de route (1h25) à l'heure de départ (9h15).","Additionnez d'abord les heures, puis les minutes — sans oublier qu'au-delà de 60 min on passe à l'heure suivante."],
         solution:"9h15 + 1h25 = 10h40." },
-    e:{ enonce:"Départ à <b>9h15</b>, il roule <b>1h25</b> jusqu'au péage, fait demi-tour et met le <b>même temps</b> au retour. À quelle heure récupère-t-il sa femme au camping ?",
-        reponses:["12H05","12:05","1205"],
-        indices:["Il parcourt <b>deux fois</b> le même trajet d'1h25 (aller au péage, puis retour) : ajoutez ces deux durées à l'heure de départ de 9h15."],
-        solution:"9h15 + 1h25 (aller) + 1h25 (retour) = 12h05." } },
+    e:{ enonce:"Départ à <b>9h15</b>. Il roule <b>1h25</b> jusqu'au péage, puis patiente <b>12 min</b> dans la file avant de pouvoir faire demi-tour. Au retour, même trajet mais <b>18 min de bouchon en plus</b>. À quelle heure récupère-t-il enfin sa femme au camping ?",
+        reponses:["12H35","12:35","1235"],
+        indices:["Enchaînez dans l'ordre : 9h15 + 1h25 (aller) + 12 min (file) + 1h25 + 18 min (retour). Gérez bien les passages au-dessus de 60 minutes."],
+        solution:"9h15 + 1h25 = 10h40 ; +12 min = 10h52 ; retour 1h25 + 18 min = 1h43 → 10h52 + 1h43 = 12h35." } },
 
   { type:"cryptex", letter:"L", art:"reservation", lieu:"L'erreur de réservation", titre:"Le bon mot du cryptex",
     histoire:"Revenons à nos fameuses erreurs de réservation — celle-ci, au moins, finit bien. Le client s'était trompé d'un mois, sa femme a fondu en larmes sur le comptoir (c'étaient leurs <b>seules vacances de l'année</b>)… alors l'équipe s'est démenée et leur a dégoté un <b>mobil-home de secours</b> au dernier moment. Ouf, vacances sauvées. Un vieux <b>cryptex</b> oublié dans un tiroir de la réception garde encore un secret de cette histoire : à vous de l'ouvrir.",
-    riddle:"Que réserve-t-on pour ses vacances, et sur quoi ce client s'est-il trompé d'un mois ? Trouvez ce mot de <b>6 lettres</b>, composez-le sur le <b>cryptex</b> pour l'ouvrir, puis tapez le <b>code à 4 chiffres</b> caché à l'intérieur (gardez-le pour le coffre final !).",
-    reponses:[TREASURE_CODE],
-    indices:["Le mot de 6 lettres, c'est tout simplement ce qu'on <b>réserve</b> pour ses vacances dans un camping.","Composez ce mot sur le <b>cryptex</b> pour l'ouvrir, puis tapez le <b>code à 4 chiffres</b> caché à l'intérieur — et gardez-le pour le coffre final !"],
-    solution:"Le cryptex s'ouvre sur SEJOUR ; à l'intérieur, le code du coffre final." },
+    f:{ riddle:"Que réserve-t-on pour ses vacances, et sur quoi ce client s'est-il trompé d'un mois ? Trouvez ce mot de <b>6 lettres</b>, composez-le sur le <b>cryptex</b> pour l'ouvrir, puis tapez le <b>code à 4 chiffres</b> caché à l'intérieur (gardez-le pour le coffre final !).",
+        reponses:[TREASURE_CODE],
+        indices:["Le mot de 6 lettres, c'est tout simplement ce qu'on <b>réserve</b> pour ses vacances dans un camping.","Composez ce mot sur le <b>cryptex</b> pour l'ouvrir, puis tapez le <b>code à 4 chiffres</b> caché à l'intérieur — et gardez-le pour le coffre final !"],
+        solution:"Le cryptex s'ouvre sur SEJOUR ; à l'intérieur, le code du coffre final." },
+    e:{ riddle:"Le mot de passe du cryptex (6 lettres) est brouillé par Radio Tournels : <b>J · U · O · S · E · R</b>. Remettez ces lettres dans l'ordre pour trouver ce qu'on réserve pour ses vacances, composez-le sur le <b>cryptex</b> pour l'ouvrir, puis tapez le <b>code à 4 chiffres</b> caché à l'intérieur (gardez-le pour le coffre final !).",
+        reponses:[TREASURE_CODE],
+        indices:["Anagramme de J-U-O-S-E-R : ce qu'on réserve au camping. Il commence par S et finit par R."],
+        solution:"J-U-O-S-E-R remis dans l'ordre = SEJOUR ; le cryptex s'ouvre et donne le code du coffre final." } },
 
   { type:"labyrinthe", bonus:true, letter:"", art:"tournee", lieu:"La tournée du matin", titre:"Défi bonus · Mini-jeu",
     histoire:"Dernière épreuve avant de signer le contrat : la redoutable <b>tournée du matin</b> ! Un vrai saisonnier doit savoir sillonner les allées du camping presque les yeux fermés, sans jamais se perdre dans le labyrinthe des emplacements. <b>Défi bonus</b> : récupérez le <b>courrier</b> 📬 et le <b>linge</b> 🧺, puis filez livrer le tout au <b>mobil-home</b> 🏠 — et attention, le chrono tourne et chaque détour est compté !",
@@ -549,6 +554,7 @@ let state = { pseudo:"", mode:"famille", idx:0, remaining:DURATION, timerId:null
 function $(s){return document.querySelector(s);}
 function $$(s){return [...document.querySelectorAll(s)];}
 function norm(s){return (s||"").toString().toUpperCase().replace(/[^A-Z0-9]/g,"");}
+function caesar(s,k){return (s||"").toUpperCase().replace(/[A-Z]/g,c=>String.fromCharCode((c.charCodeAt(0)-65+k+26)%26+65));}
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function fmt(s){const m=Math.floor(s/60),x=s%60;return m+":"+(x<10?"0":"")+x;}
 function escapeHtml(s){return (s||"").replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
@@ -663,7 +669,7 @@ function renderStep(){
   else if(step.type==="cle"){ body=`<p class="enonce">${step.riddle}</p>${answerRow("le mot de la carte")}${indicesBlock(step)}`; }
   else if(step.type==="chiffres"){ body=`<p class="enonce">${step.riddle}</p>${answerRow("le mot de la carte")}${indicesBlock(step)}`; }
   else if(step.type==="qr"){ body=`<div class="obj-hint"><span class="ic">📱</span><div>Trouvez le <b>QR code</b> caché près des douches et scannez-le : il contient une charade.</div></div><p class="enonce">Quel mot la charade donne-t-elle ?</p>${answerRow("le mot trouvé")}${indicesBlock(step)}`; }
-  else if(step.type==="cryptex"){ body=`<p class="enonce">${step.riddle}</p>${answerRow("le code à 4 chiffres")}${indicesBlock(step)}`; }
+  else if(step.type==="cryptex"){ const v=variant(step); body=`<p class="enonce">${v.riddle}</p>${answerRow("le code à 4 chiffres")}${indicesBlock(v)}`; }
   else if(step.type==="lettres"){ const v=variant(step); body=`<p class="enonce">${v.riddle}</p>${answerRow("le mot de 5 lettres")}${indicesBlock(v)}`; }
   else if(step.type==="registre"){ body=`<div class="obj-hint"><span class="ic">📒</span><div>Prenez le <b>registre des réservations</b> imprimé remis par l'animateur.</div></div><p class="enonce">${step.riddle}</p>${answerRow("le n° d'emplacement")}${indicesBlock(step)}`; }
   else if(step.type==="morse"){ body=`<div class="obj-hint"><span class="ic">📻</span><div>Écoutez le <b>message morse</b> et déchiffrez-le avec la <b>grille morse</b> imprimée.</div></div>
@@ -845,15 +851,22 @@ function finishBonus(wonBox){
 /* ---------- FINALE ---------- */
 function prepFinale(){
   $("#finaleIllus").innerHTML=artHtml("tournels");
+  const exp=state.mode==="expert";
   const fi=$("#finalInput"); fi.value=""; fi.disabled=false; $("#finalBtn").disabled=false; $("#finalFeedback").textContent="";
-  fi.maxLength=SECRET.length; fi.onkeydown=ev=>{if(ev.key==="Enter")checkFinal();}; $("#finalBtn").onclick=checkFinal;
+  fi.maxLength=SECRET.length;
+  $("#finalTwist").innerHTML = exp
+    ? "⚠️ Dernier piège de Radio Tournels : le vrai mot de passe est votre mot secret <b>décalé d'un cran dans l'alphabet</b> (chaque lettre devient la suivante : A→B, T→U, Z→A). Tapez le mot ainsi codé."
+    : "";
+  fi.onkeydown=ev=>{if(ev.key==="Enter")checkFinal();}; $("#finalBtn").onclick=checkFinal;
   setTimeout(()=>fi.focus(),80);
 }
 function checkFinal(){
   const fb=$("#finalFeedback");
-  if(norm($("#finalInput").value)===norm(SECRET)){ if(state.timerId){clearInterval(state.timerId);state.timerId=null;} Audio2.win(); launchConfetti(); showResult(); }
-  else { Audio2.bad(); fb.className="feedback no"; fb.textContent="Ce n'est pas le bon mot… repensez à vos 8 lettres."; }
+  const expected = state.mode==="expert" ? caesar(SECRET,1) : SECRET;
+  if(norm($("#finalInput").value)===norm(expected)){ if(state.timerId){clearInterval(state.timerId);state.timerId=null;} Audio2.win(); launchConfetti(); showResult(); }
+  else { Audio2.bad(); fb.className="feedback no"; fb.textContent = exp2() ? "Ce n'est pas le bon code… appliquez le décalage +1 à chacune de vos 8 lettres." : "Ce n'est pas le bon mot… repensez à vos 8 lettres."; }
 }
+function exp2(){ return state.mode==="expert"; }
 
 /* ---------- RÉSULTAT ---------- */
 function computeScore(elapsed){ const s=SCORING[state.mode];
