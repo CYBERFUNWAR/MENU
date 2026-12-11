@@ -238,6 +238,13 @@ summary{font-family:'Fredoka';font-size:16px;cursor:pointer;padding:8px 0;color:
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
 .confetti.on .cf{position:absolute;top:-10px;width:9px;height:14px;opacity:.9;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(105vh) rotate(540deg)}}
+#resLogo{width:min(340px,86%);height:auto;margin:2px auto 0;display:block;animation:logopop .7s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes logopop{0%{transform:scale(.3) rotate(-8deg);opacity:0}60%{transform:scale(1.08) rotate(0)}100%{transform:scale(1);opacity:1}}
+.champagne{position:fixed;inset:0;pointer-events:none;z-index:49;overflow:hidden}
+.champagne .bub{position:absolute;bottom:-24px;border-radius:50%;opacity:0;
+  background:radial-gradient(circle at 34% 28%,#fffbe6,#f6b53c 70%,#e0952a);
+  box-shadow:0 0 7px rgba(246,181,60,.65);animation:rise linear forwards}
+@keyframes rise{0%{opacity:0;transform:translateY(0) scale(.5)}12%{opacity:.95}100%{opacity:0;transform:translateY(-106vh) scale(1.15)}}
 @media(max-width:520px){.card{padding:17px}.opts{flex-direction:column}}
 </style>
 </head>
@@ -335,7 +342,8 @@ summary{font-family:'Fredoka';font-size:16px;cursor:pointer;padding:8px 0;color:
 
 <section class="screen" id="s-resultat">
   <div class="card" style="text-align:center">
-    <div style="font-size:60px">🏕️🎉</div>
+    <img id="resLogo" src="logo-tournels.png" alt="Les Tournels — Camping Village Ramatuelle">
+    <div style="font-size:34px;margin-top:2px">🥂🎉</div>
     <h1 style="color:var(--herbe)">Embauchés !</h1>
     <p class="serif-it">Bienvenue dans l'équipe des Tournels.</p>
     <div class="row center" style="margin:14px 0">
@@ -463,6 +471,7 @@ summary{font-family:'Fredoka';font-size:16px;cursor:pointer;padding:8px 0;color:
 
 </div>
 <div class="confetti" id="confetti"></div>
+<div class="champagne" id="champagne"></div>
 
 <script>
 /* ============================================================
@@ -1182,7 +1191,7 @@ function prepFinale(){
 function checkFinal(){
   const fb=$("#finalFeedback");
   const expected = state.mode==="expert" ? caesar(SECRET,1) : SECRET;
-  if(norm($("#finalInput").value)===norm(expected)){ if(state.timerId){clearInterval(state.timerId);state.timerId=null;} Audio2.win(); launchConfetti(); showResult(); }
+  if(norm($("#finalInput").value)===norm(expected)){ if(state.timerId){clearInterval(state.timerId);state.timerId=null;} Audio2.win(); launchConfetti(); launchChampagne(); showResult(); }
   else { Audio2.bad(); fb.className="feedback no"; fb.textContent = exp2() ? "Ce n'est pas le bon code… appliquez le décalage +1 à chacune de vos 8 lettres." : "Ce n'est pas le bon mot… repensez à vos 8 lettres."; }
 }
 function exp2(){ return state.mode==="expert"; }
@@ -1317,6 +1326,15 @@ function launchConfetti(){
     s.style.animationDuration=(2.4+Math.random()*2)+"s"; s.style.animationDelay=(Math.random()*0.6)+"s";
     s.style.transform="rotate("+Math.random()*360+"deg)"; c.appendChild(s); }
   setTimeout(()=>c.classList.remove("on"),4200);
+}
+function launchChampagne(){
+  const c=$("#champagne"); if(!c)return; c.classList.add("on"); c.innerHTML="";
+  for(let i=0;i<64;i++){ const b=document.createElement("div"); b.className="bub";
+    const sz=5+Math.random()*13; b.style.width=b.style.height=sz+"px";
+    b.style.left=Math.random()*100+"%";
+    b.style.animationDuration=(3+Math.random()*3)+"s"; b.style.animationDelay=(Math.random()*1.6)+"s";
+    c.appendChild(b); }
+  setTimeout(()=>c.classList.remove("on"),6800);
 }
 
 /* ---------- INIT ---------- */
