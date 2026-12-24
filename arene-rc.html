@@ -250,7 +250,7 @@
 </main>
 
 <div id="bandeau"></div>
-<div id="essais"><button class="go" data-f="lancer">Lancer</button><button data-f="mode">Mode</button><button data-f="pause">Pause</button><button data-f="stop">Stop</button><span id="essaisJeu" style="display:contents"></span></div>
+<div id="essais"><button class="go" data-f="lancer">PRÊT</button><button data-f="mode">Mode</button><button data-f="pause">Pause</button><button data-f="stop">Stop</button><span id="essaisJeu" style="display:contents"></span></div>
 
 <div id="feux" hidden>
   <div class="boitier"><div class="lampe"></div><div class="lampe"></div><div class="lampe"></div><div class="lampe"></div></div>
@@ -318,7 +318,7 @@
 // ------------------------------------------------------------------
 // RÉGLAGES : tout ce qui se change sans toucher au reste du code
 // ------------------------------------------------------------------
-const VERSION = '24/12/2026 - 2';      // affichée en bas à droite de l'écran : elle dit quel fichier tourne
+const VERSION = '24/12/2026 - 3';      // affichée en bas à droite de l'écran : elle dit quel fichier tourne
 // Ce sont les valeurs d'origine. Tout se règle ensuite à l'écran, bouton « Réglages » (ou touche R),
 // et la page retient les derniers réglages d'une séance à l'autre.
 const CONFIG = {
@@ -342,6 +342,7 @@ const CONFIG = {
   codeAdmin: '3898',              // demandé pour remettre un classement à zéro
   verrouAuto: false,              // true : le bouton public se verrouille tout seul à la fin de chaque partie
   pauseStopParESP32: false,       // false : pause et stop uniquement au clavier ou à l'écran (animateur). Le bouton public ne fait que lancer.
+  boutonsEcran: false,            // true : boutons de lancement en bas, même sur un PC. Sur téléphone et tablette, ils y sont toujours
   voix: true,
   sons: true,                     // klaxon, sifflet, fanfare... false : il ne reste que les bips
   volume: 80,                     // sons et voix, en %
@@ -874,10 +875,11 @@ const CHAMPS = {
     { cle: 'essai', type: 'essai', titre: 'Essayer les sons' },
     { cle: 'delaiAccueil', type: 'nombre', min: 0, max: 600, titre: 'Écran d\u2019accueil après (s)', aide: 'En mode course, classement en grand pour le public. 0 : jamais' },
     { cle: 'dureeCharge', type: 'nombre', min: 5, max: 300, titre: 'Rappel de charge des batteries (min)', aide: 'Compte pour la prochaine charge lancée' },
+    { cle: 'boutonsEcran', type: 'oui', titre: 'Boutons à l\u2019écran', aide: 'Pour un PC à écran tactile. Toujours affichés sur téléphone et tablette' },
     { cle: 'verrouAuto', type: 'oui', titre: 'Verrouiller le bouton public à chaque fin de partie' }
   ]
 };
-const CLES = ['dureeMatch', 'butsVictoire', 'butEnOr', 'blocageBut', 'toursCourse', 'delaiArrivee', 'dureeMaxCourse', 'tourMinimum', 'intervalleDepart', 'pauseEntreParties', 'voix', 'verrouAuto', 'dureeCharge', 'delaiAccueil', 'butEnOrMax', 'alerteVoiture', 'sons', 'volume'];
+const CLES = ['dureeMatch', 'butsVictoire', 'butEnOr', 'blocageBut', 'toursCourse', 'delaiArrivee', 'dureeMaxCourse', 'tourMinimum', 'intervalleDepart', 'pauseEntreParties', 'voix', 'verrouAuto', 'dureeCharge', 'delaiAccueil', 'butEnOrMax', 'alerteVoiture', 'sons', 'volume', 'boutonsEcran'];
 const tousChamps = () => [].concat(CHAMPS.foot, CHAMPS.course, CHAMPS.general);
 const borner = (c, n) => { n = Math.min(c.max, Math.max(c.min, n)); return c.pas ? Math.round(n / c.pas) * c.pas : Math.round(n); };
 
@@ -1576,8 +1578,12 @@ function changerMode() {
   mode = mode === 'foot' ? 'course' : 'foot'; etat = 'attente'; voitures = []; score = [0, 0]; cacherPodium(); bandeau(''); afficher();
 }
 // Téléphone et tablette : boutons d'essai, sans module branché
-if (matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches) document.body.classList.add('tactile');
+// (un téléphone à stylet se présente comme un appareil à souris : on regarde aussi le modèle d'appareil et la taille de l'écran)
+const TACTILE = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && (/Macintosh/.test(navigator.userAgent) || Math.min(screen.width, screen.height) < 700));
+function majTactile() { document.body.classList.toggle('tactile', TACTILE || CONFIG.boutonsEcran); }
+majTactile();
 function majEssais() {
+  majTactile();
   if (!document.body.classList.contains('tactile')) return;
   const e = $('essaisJeu'), voulu = mode + (mode === 'course' ? engagees().map(v => v.id).join('') : '');
   if (e.dataset.vu !== voulu) {
