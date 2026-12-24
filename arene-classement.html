@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#05060a">
+<meta name="robots" content="noindex">
+<title>Arène RC : classement</title>
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root { --fond:#05060a; --carte:#0c1018; --orange:#ffb020; --cyan:#21e6ff; --encre:#eaf6ff; --gris:#93a2b8; --trait:#1d2636; }
+  * { box-sizing:border-box; margin:0; }
+  body { min-height:100vh; background-color:var(--fond); color:var(--encre); font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+    background-image:linear-gradient(rgba(255,176,32,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,176,32,.045) 1px,transparent 1px); background-size:46px 46px; padding:20px 16px 40px; }
+  .page { max-width:640px; margin:0 auto; }
+  header { display:flex; align-items:center; gap:14px; }
+  header img { width:58px; height:58px; }
+  h1 { font-family:Orbitron,system-ui,sans-serif; font-weight:900; font-size:clamp(22px,7vw,34px); line-height:1.05; text-transform:uppercase; }
+  header p { color:var(--orange); font-size:15px; margin-top:4px; }
+  .choix { display:grid; gap:8px; margin-top:18px; }
+  #periodes { grid-template-columns:repeat(4,1fr); } #tris { grid-template-columns:repeat(2,1fr); margin-top:8px; }
+  button { font:600 14px/1.1 system-ui,sans-serif; min-height:44px; padding:0 4px; color:var(--gris); background:var(--carte); border:1px solid var(--trait); border-radius:10px; cursor:pointer; }
+  button[aria-pressed=true] { color:#12161f; background:var(--orange); border-color:var(--orange); }
+  button:focus-visible { outline:2px solid var(--cyan); outline-offset:2px; }
+  ol { list-style:none; padding:0; margin-top:18px; }
+  li { display:grid; grid-template-columns:44px minmax(0,1fr) auto; align-items:center; gap:10px; padding:13px 12px; background:var(--carte); border-bottom:1px solid var(--trait); }
+  li:first-child { border-radius:12px 12px 0 0; } li:last-child { border-radius:0 0 12px 12px; border-bottom:0; } li:only-child { border-radius:12px; }
+  .rang { font:700 20px Orbitron,system-ui,sans-serif; color:var(--gris); }
+  .nom { font-size:18px; font-weight:600; overflow-wrap:anywhere; } .nom small { display:block; font-size:13px; font-weight:400; color:var(--gris); margin-top:2px; }
+  .val { font:700 19px Orbitron,system-ui,sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  li:first-child { padding:20px 12px; } li:first-child .rang, li:first-child .val { color:var(--orange); font-size:25px; } li:first-child .nom { font-size:22px; }
+  #vide { text-align:center; color:var(--gris); padding:56px 16px; font-size:17px; line-height:1.5; }
+  footer { color:var(--gris); font-size:13px; margin-top:16px; text-align:center; line-height:1.6; }
+  footer a { color:var(--cyan); }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header><img src="icon-192.png" alt="Cyber Fun"><div><h1>Arène RC</h1><p>Classement de la course</p></div></header>
+  <div class="choix" id="periodes" role="group" aria-label="Période"><button data-p="jour">Jour</button><button data-p="semaine">Semaine</button><button data-p="annee">Année</button><button data-p="toujours">Toujours</button></div>
+  <div class="choix" id="tris" role="group" aria-label="Classer par"><button data-t="tour">Meilleur tour</button><button data-t="victoires">Victoires</button></div>
+  <ol id="liste" hidden></ol>
+  <p id="vide">Chargement...</p>
+  <footer><span id="maj"></span><br>Pour faire retirer un pseudo, demande à l'animateur ou écris à <a href="mailto:contact.cyberfun@gmail.com">contact.cyberfun@gmail.com</a>.</footer>
+</div>
+<script>
+const SDK = 'https://www.gstatic.com/firebasejs/10.12.5/';
+const CONFIG = { apiKey: 'AIzaSyB5XC4hRui4JYuQY2jqTG_Sgmlu7y1MRh0', authDomain: 'escape-saint-tropez.firebaseapp.com', projectId: 'escape-saint-tropez', appId: '1:976273690468:web:bf14f308033851746bf471' };
+const $ = id => document.getElementById(id);
+let donnees, periode = 'jour', tri = 'tour', choisi = false;
+
+function cle(p, t) {                      // « aujourd'hui » n'est plus aujourd'hui si la dernière course date d'hier
+  const d = new Date(t); d.setHours(0, 0, 0, 0);
+  if (p === 'semaine') d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+  if (p === 'annee') d.setMonth(0, 1);
+  return p === 'toujours' ? 0 : d.getTime();
+}
+function lister(p) {
+  if (!donnees || cle(p, donnees.maj) !== cle(p, Date.now())) return [];
+  const l = ((donnees.periodes || {})[p] || []).slice();
+  return tri === 'victoires' ? l.filter(e => e.v > 0).sort((a, b) => b.v - a.v || (a.m || 1e9) - (b.m || 1e9)) : l.filter(e => e.m > 0).sort((a, b) => a.m - b.m);
+}
+function dessiner() {
+  if (!choisi && donnees) periode = ['jour', 'semaine', 'annee', 'toujours'].find(p => lister(p).length) || 'jour';
+  document.querySelectorAll('#periodes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === periode));
+  document.querySelectorAll('#tris button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === tri));
+  if (donnees === undefined) return;
+  const l = lister(periode).slice(0, 50), ol = $('liste');
+  ol.textContent = ''; ol.hidden = !l.length; $('vide').hidden = !!l.length;
+  $('vide').textContent = { jour: 'Pas encore de course aujourd\u2019hui.', semaine: 'Pas encore de course cette semaine.', annee: 'Pas encore de course cette année.', toujours: 'Pas encore de course enregistrée.' }[periode] + ' Qui posera le premier temps ?';
+  l.forEach((e, i) => {
+    const li = document.createElement('li'), mettre = (c, t) => { const s = document.createElement('span'); s.className = c; s.textContent = t; li.appendChild(s); return s; };
+    mettre('rang', i + 1);
+    const n = mettre('nom', e.p), d = document.createElement('small'), courses = e.n + ' course' + (e.n > 1 ? 's' : ''), temps = e.m ? (e.m / 1000).toFixed(2).replace('.', ',') + ' s' : '-';
+    const vic = e.v + ' victoire' + (e.v > 1 ? 's' : '');
+    d.textContent = (tri === 'tour' ? (e.v ? vic + ' · ' : '') + courses : 'Meilleur tour ' + temps + ' · ' + courses); n.appendChild(d);
+    mettre('val', tri === 'tour' ? temps : vic); ol.appendChild(li);
+  });
+  $('maj').textContent = donnees ? 'Mis à jour le ' + new Date(donnees.maj).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
+}
+$('periodes').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { periode = b.dataset.p; choisi = true; dessiner(); } });
+$('tris').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { tri = b.dataset.t; dessiner(); } });
+dessiner(); setInterval(dessiner, 60000);
+(async () => {
+  try {
+    const [a, f] = await Promise.all([import(SDK + 'firebase-app.js'), import(SDK + 'firebase-firestore.js')]);
+    const db = f.getFirestore(a.initializeApp(CONFIG));
+    f.onSnapshot(f.doc(db, 'arene_rc', 'classement'), s => { donnees = s.exists() ? s.data() : null; dessiner(); }, panne);
+  } catch (e) { panne(e); }
+})();
+function panne(e) { console.warn(e); if (donnees === undefined) $('vide').textContent = 'Le classement n\u2019est pas disponible pour le moment. Réessaie dans quelques minutes.'; }
+</script>
+</body>
+</html>

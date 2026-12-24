@@ -1,0 +1,1619 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arène RC - score et chrono</title>
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+  :root { --bleu:#2f7bff; --rouge:#ff4338; --fond:#0b0f17; --carte:#151b27; --texte:#f2f5fa; --gris:#8a94a6; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--fond); color:var(--texte); font-family:system-ui,Segoe UI,Arial,sans-serif; overflow:hidden; }
+  /* L'écran est une pile : barre du haut, jeu, zone des messages, aide. Chaque zone a sa place : rien ne se recouvre. */
+  body { display:flex; flex-direction:column; }
+  header { flex:none; display:flex; align-items:center; gap:.75vw; padding:1.2vh 1.5vw; background:var(--carte); font-size:2.2vh; }
+  #mode { font-weight:700; letter-spacing:.1em; }
+  #etat { color:var(--gris); flex:1; min-width:0; line-height:1.15; }
+  header button { font-size:1.8vh; white-space:nowrap; padding:.6vh .7vw; border-radius:8px; border:1px solid #334; background:#1e2636; color:var(--texte); cursor:pointer; }
+  #modules span { font-size:1.5vh; padding:.3vh .7vw; margin-left:.4vw; border-radius:6px; border:1px solid #3a2530; color:#7a5560; }
+  #modules span.ok { border-color:#2ecc71; color:#2ecc71; }
+  #bVerrou.actif { border-color:#ff9d00; color:#ff9d00; }
+  header button:disabled { opacity:.35; cursor:default; }
+  #reglage { display:flex; align-items:center; gap:.5vw; white-space:nowrap; }
+  #reglageVal { min-width:2.8em; text-align:center; font-weight:700; font-size:2.6vh; font-variant-numeric:tabular-nums; }
+  /* Le jeu occupe la place libre. Ses tailles sont en cqh / cqw : des centièmes de la hauteur / largeur de cette zone,
+     pas de l'écran. Il tient donc toujours dedans, quel que soit le format de l'écran ou de la fenêtre. */
+  main { flex:1 1 0; min-height:0; container-type:size; display:flex; align-items:center; justify-content:center; }
+  #foot { gap:3cqw; }
+  .equipe { flex:1; min-width:0; text-align:center; }
+  .equipe .nom { font-size:min(8cqh, 4.6cqw); font-weight:700; letter-spacing:.08em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .equipe .score { font-size:min(49cqh, 21cqw); font-weight:800; line-height:1; font-variant-numeric:tabular-nums; }
+  .bleu { color:var(--bleu); } .rouge { color:var(--rouge); }
+  .chrono { font-size:min(20.5cqh, 9cqw); font-weight:700; font-variant-numeric:tabular-nums; min-width:28cqw; text-align:center; white-space:nowrap; }
+  .flash { animation:flash .9s ease-out; }
+  @keyframes flash { 0%{ transform:scale(1.25); filter:brightness(2);} 100%{ transform:scale(1); filter:none;} }
+  #course { flex-direction:column; gap:2cqh; }
+  #course .chrono { font-size:11cqh; line-height:1.2; }
+  table { border-collapse:collapse; font-size:min(6.4cqh, calc(48cqh / var(--n, 6)), 3.4cqw); min-width:80cqw; white-space:nowrap; }   /* plus il y a de voitures, plus les lignes sont fines */
+  th { color:var(--gris); font-weight:500; font-size:min(3.3cqh, .52em); text-align:left; padding:.8cqh 1.5cqw; }
+  td { padding:.18em 1.5cqw; border-top:1px solid #222b3a; font-variant-numeric:tabular-nums; }
+  .pastille { display:inline-block; width:.68em; height:.68em; border-radius:50%; vertical-align:middle; margin-right:1vw; }
+  /* Zone des messages : une bande réservée sous le jeu. Le score, le chrono et le classement ne sont jamais recouverts. */
+  #bandeau { flex:none; height:16vh; display:flex; align-items:center; justify-content:center; overflow:hidden; white-space:nowrap; line-height:1;
+             font-size:min(10vh, 5.2vw); font-weight:800; letter-spacing:.04em; text-shadow:0 0 30px #000,0 0 10px #000; pointer-events:none; }
+  #bandeau span { display:inline-block; }
+  #bandeau.bref { font-size:min(12.5vh, 6.4vw); color:#ffd54a; }                 /* message bref (BUT !, REPRISE...) : plus gros, doré */
+  #bandeau.bref span { animation:pop .45s cubic-bezier(.2,1.5,.4,1); }
+  @keyframes pop { from{ transform:scale(.4); opacity:0; } to{ transform:scale(1); opacity:1; } }
+  footer { flex:none; display:flex; justify-content:space-between; gap:2vw; padding:1vh 2vw; font-size:1.7vh; color:var(--gris); background:var(--carte); }
+  #version { white-space:nowrap; }
+  tr.tourFlash td { animation:tourFlash .7s ease-out; }
+  @keyframes tourFlash { 0%{ background:rgba(255,255,255,.45); } 100%{ background:transparent; } }
+  tr.arrive td { color:#ffd54a; }
+  #feux { position:fixed; inset:0; z-index:20; display:flex; flex-direction:column; gap:5vh; align-items:center; justify-content:center; background:rgba(5,8,14,.82); }
+  #feux .boitier { display:flex; gap:2.5vw; padding:2.5vh 3vw; background:#05070b; border:.6vh solid #2a3140; border-radius:4vh; }
+  .lampe { width:9vw; height:9vw; max-width:17vh; max-height:17vh; border-radius:50%; background:#1a1f2a; }
+  .lampe.r { background:#ff2a1f; box-shadow:0 0 6vh #ff2a1f; }
+  .lampe.o { background:#ff9d00; box-shadow:0 0 6vh #ff9d00; }
+  .lampe.v { background:#19e35a; box-shadow:0 0 7vh #19e35a; }
+  .anneau { position:relative; width:40vh; height:40vh; }
+  .anneau svg { width:100%; height:100%; transform:rotate(-90deg); }
+  .anneau circle { fill:none; stroke-width:9; }
+  .anneau .fond { stroke:#1a1f2a; }
+  .anneau .jauge { stroke:#ff2a1f; stroke-linecap:round; stroke-dasharray:326.73; stroke-dashoffset:326.73; }
+  .anneau .jauge.charge { animation:charge var(--duree, 1s) linear forwards; }
+  @keyframes charge { from{ stroke-dashoffset:326.73; } to{ stroke-dashoffset:0; } }
+  #feuTexte { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:17vh; font-weight:800; }
+  #podium { position:fixed; inset:0; z-index:10; background:radial-gradient(circle at 50% 30%, #1c2540, #070a12 70%); display:flex; flex-direction:column; align-items:center; justify-content:flex-end; padding-bottom:14vh; }
+  #podium h1 { position:absolute; top:3vh; margin:0; font-size:9vh; letter-spacing:.2em; color:#ffd54a; text-shadow:0 0 3vh #ffb300; animation:pulse 1.2s ease-in-out infinite alternate; }
+  @keyframes pulse { from{ transform:scale(1); } to{ transform:scale(1.06); } }
+  #confettis { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+  .marches { display:flex; align-items:flex-end; gap:2vw; z-index:1; }
+  .marche { width:24vw; text-align:center; opacity:0; animation:monte .7s cubic-bezier(.2,1.4,.4,1) forwards; }
+  .marche .icone { font-size:13vh; line-height:1.1; }
+  .p1 .icone { font-size:18vh; animation:saut 1s ease-in-out infinite alternate; }
+  @keyframes saut { from{ transform:translateY(0) rotate(-4deg); } to{ transform:translateY(-2vh) rotate(4deg); } }
+  .marche .qui { font-size:4.6vh; font-weight:700; margin:.5vh 0; }
+  .marche .temps { font-size:3vh; color:var(--gris); margin-bottom:1vh; }
+  .marche .bloc { border-radius:1.5vh 1.5vh 0 0; font-size:10vh; font-weight:800; color:#0b0f17; display:flex; align-items:flex-start; justify-content:center; padding-top:1vh; }
+  .p1 .bloc { height:25vh; background:linear-gradient(#ffe27a,#f5b301); }
+  .p2 .bloc { height:18vh; background:linear-gradient(#eef2f7,#aab4c2); }
+  .p3 .bloc { height:14vh; background:linear-gradient(#f0b27a,#b8692e); }
+  .p3 { animation-delay:.3s; } .p2 { animation-delay:1s; } .p1 { animation-delay:1.8s; }
+  @keyframes monte { from{ opacity:0; transform:translateY(40vh); } to{ opacity:1; transform:translateY(0); } }
+  .bouteille { position:absolute; bottom:5vh; font-size:16vh; z-index:2; }
+  .bouteille.g { left:3vw; animation:secoueG .22s linear infinite alternate; }
+  .bouteille.d { right:3vw; animation:secoueD .22s linear infinite alternate; }
+  @keyframes secoueG { from{ transform:rotate(28deg); } to{ transform:rotate(40deg); } }
+  @keyframes secoueD { from{ transform:rotate(-28deg); } to{ transform:rotate(-40deg); } }
+  .suite { position:absolute; bottom:9.5vh; font-size:2.6vh; color:var(--gris); z-index:2; }
+  /* Panneau des réglages : par-dessus tout, entre deux parties seulement */
+  #reglages { position:fixed; inset:0; z-index:30; background:rgba(5,8,14,.86); display:flex; align-items:center; justify-content:center; }
+  #reglages .panneau { width:min(94vw, 900px); max-height:92vh; display:flex; flex-direction:column; background:var(--carte); border:1px solid #2a3140; border-radius:14px; font-size:max(15px, 2.2vh); }
+  #reglages h2 { margin:0; padding:1.6vh 2vw .6vh; font-size:1.4em; letter-spacing:.08em; }
+  .onglets { display:flex; gap:.6vw; padding:.8vh 2vw; border-bottom:1px solid #2a3140; }
+  .onglets button, .actions button, .essai button { font-size:1em; padding:.6em 1.1em; border-radius:8px; border:1px solid #334; background:#1e2636; color:var(--texte); cursor:pointer; }
+  .onglets button.actif { border-color:#ffd54a; color:#ffd54a; }
+  #reglages section { overflow:auto; padding:1.2vh 2vw; }
+  .champ { display:flex; align-items:center; justify-content:space-between; gap:2vw; padding:.7em 0; border-bottom:1px solid #222b3a; }
+  .champ label { flex:1; }
+  .champ small { display:block; color:var(--gris); font-size:.78em; margin-top:.2em; }
+  .champ input[type=text], .champ input[type=number] { width:9em; font-size:1em; padding:.4em .6em; border-radius:8px; border:1px solid #334; background:#0b0f17; color:var(--texte); text-align:center; }
+  .champ input.long { width:14em; text-align:left; }
+  .champ input.faux { border-color:var(--rouge); }
+  .champ input[type=checkbox] { width:1.5em; height:1.5em; }
+  .champ input[type=color] { width:2.6em; height:2em; border:none; background:none; padding:0; }
+  .pilote { display:flex; align-items:center; gap:.8em; }
+  #reglages h3 { margin:1.4em 0 .2em; font-size:.85em; color:var(--gris); letter-spacing:.1em; text-transform:uppercase; }
+  .actions { display:flex; justify-content:space-between; gap:1vw; padding:1.2vh 2vw; border-top:1px solid #2a3140; }
+  #rFermer { border-color:#2ecc71; color:#2ecc71; }
+  .equipe .nom { text-transform:uppercase; }
+  /* Pilotes et classements : même habillage que les réglages */
+  .volet { position:fixed; inset:0; z-index:30; background:rgba(5,8,14,.9); display:flex; align-items:center; justify-content:center; }
+  .volet .panneau { width:min(94vw, 1000px); max-height:94vh; display:flex; flex-direction:column; background:var(--carte); border:1px solid #2a3140; border-radius:14px; font-size:max(15px, 2.3vh); }
+  .volet h2 { margin:0; padding:1.6vh 2vw .6vh; font-size:1.4em; letter-spacing:.08em; }
+  .volet .corps { overflow:auto; padding:1vh 2vw; }
+  .volet button { font-size:1em; padding:.6em 1.1em; border-radius:8px; border:1px solid #334; background:#1e2636; color:var(--texte); cursor:pointer; }
+  .volet button.ok { border-color:#2ecc71; color:#2ecc71; }
+  .volet button.actif { border-color:#ffd54a; color:#ffd54a; }
+  .volet input { font:inherit; padding:.45em .7em; border-radius:8px; border:1px solid #334; background:#0b0f17; color:var(--texte); }
+  .ligneP { display:flex; align-items:center; gap:1em; padding:.45em 0; }
+  .ligneP label { width:9em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ligneP input { flex:1; min-width:0; }
+  .volet .tri { display:flex; align-items:center; gap:.6vw; padding:1vh 2vw 0; color:var(--gris); }
+  .volet table { width:100%; min-width:0; font-size:1.1em; }
+  .volet th { font-size:.8em; padding:.4em .6em; } .volet td { padding:.35em .6em; }
+  .volet tr.prem td { color:#ffd54a; font-weight:700; }
+  .volet .vide { color:var(--gris); text-align:center; padding:3em 0; }
+  #zoneCode { display:flex; flex-wrap:wrap; align-items:center; gap:.6em; padding:1.2vh 2vw; border-top:1px solid #2a3140; }
+  #zoneCode input { width:7em; text-align:center; }
+  #codeMsg { color:#ff8a80; }
+  #records { display:grid; grid-template-columns:repeat(4, 1fr); gap:1.2cqw; width:88cqw; }
+  #records div { background:var(--carte); border-radius:1cqh; padding:.8cqh 1cqw; text-align:center; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:min(3.6cqh, 1.9cqw); font-weight:700; }
+  #records small { display:block; color:#ffd54a; font-weight:500; font-size:.72em; }
+  #record { position:absolute; top:14.5vh; font-size:3.6vh; font-weight:800; color:#fff; background:#c2185b; border-radius:1vh; padding:.5vh 2vw; z-index:3; }
+  .boutonsPodium { position:absolute; bottom:2vh; display:flex; gap:1vw; z-index:3; }
+  .boutonsPodium button { font-size:2.2vh; padding:1vh 1.6vw; border-radius:8px; border:1px solid #445; background:#1e2636; color:var(--texte); cursor:pointer; }
+  .boutonsPodium button:first-child { border-color:#2ecc71; color:#2ecc71; }
+  /* Corrections de l'animateur, visibles seulement pendant une partie */
+  .corr { display:inline-flex; gap:.5em; }
+  .corr button { font:inherit; font-size:max(14px, 2.4vh); line-height:1; width:2.2em; height:1.6em; border-radius:6px; border:1px solid #445; background:#1e2636; color:var(--gris); cursor:pointer; }
+  .equipe .corr { visibility:hidden; margin-top:1cqh; }
+  #foot.corrigeable .corr { visibility:visible; }
+  td .corr { vertical-align:middle; margin-left:.6em; }
+  td .corr button { font-size:min(.55em, 2.6vh); }
+  /* Module débranché */
+  #alerteModule { position:fixed; top:9vh; left:50%; transform:translateX(-50%); z-index:41; max-width:94vw; font-size:max(16px, 2.8vh); font-weight:700; padding:.6em 1.2em; border:none; border-radius:.5em; background:#d32f2f; color:#fff; cursor:pointer; box-shadow:0 .5vh 3vh #000a; }
+  #alerteModule small { display:block; font-weight:500; font-size:.7em; }
+  /* Écran d'accueil */
+  #accueil { position:fixed; inset:0; z-index:12; background:radial-gradient(circle at 50% 30%, #1b2440, #070a11 75%); display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:5vh 4vw; text-align:center; }
+  #accueil .marque { font-size:min(9vh, 8vw); font-weight:800; letter-spacing:.18em; color:#ffd54a; text-shadow:0 0 3vh #ffb30088; }
+  #accueil h2 { margin:0 0 1.5vh; font-size:3.6vh; font-weight:600; color:var(--gris); letter-spacing:.1em; text-transform:uppercase; }
+  #accueil table { font-size:min(5.4vh, 4vw); min-width:min(70vw, 100vh); margin:auto; }
+  #accueil td { padding:.22em .8em; text-align:left; } #accueil td:last-child { text-align:right; }
+  #accueil tr:first-child td { color:#ffd54a; font-weight:700; }
+  #accueil .defi { font-size:min(6vh, 5vw); font-weight:600; }
+  #accueil .invite { font-size:min(8vh, 6.5vw); font-weight:800; animation:invite 1.4s infinite alternate; }
+  @keyframes invite { from { opacity:1; } to { opacity:.45; } }
+  .ligneP input[type=checkbox] { flex:none; width:1.4em; height:1.4em; }
+  .ligneP.absent label, .ligneP.absent input[type=text] { opacity:.4; }
+  /* Rappel de charge des batteries */
+  .pile { position:relative; display:inline-block; width:2.5em; height:1.15em; border:2px solid currentColor; border-radius:.25em; vertical-align:middle; }
+  .pile::after { content:''; position:absolute; right:-.36em; top:25%; width:.2em; height:50%; background:currentColor; border-radius:0 .1em .1em 0; }
+  .pile i { position:absolute; left:2px; top:2px; bottom:2px; width:0; max-width:calc(100% - 4px); background:currentColor; border-radius:.1em; }
+  #bPile { display:flex; align-items:center; gap:.7em; font-variant-numeric:tabular-nums; }
+  #bPile.charge { color:#ffd54a; border-color:#ffd54a; }
+  #charges { position:fixed; right:1.5vw; top:7.5vh; z-index:25; width:min(94vw, 30em); max-height:80vh; overflow:auto; background:var(--carte); border:1px solid #2a3140; border-radius:12px; padding:1em; font-size:max(15px, 2.1vh); box-shadow:0 1vh 5vh #000c; }
+  #charges h2 { margin:0 0 .5em; font-size:1.1em; letter-spacing:.08em; }
+  #charges button { font-size:1em; padding:.5em .8em; border-radius:8px; border:1px solid #334; background:#1e2636; color:var(--texte); cursor:pointer; white-space:nowrap; }
+  #charges button.confirme { color:#ff8a80; border-color:#ff8a80; }
+  #charges .bas { display:flex; justify-content:space-between; gap:.6em; margin-top:.8em; }
+  #chNouvelle { border-color:#ffd54a !important; color:#ffd54a !important; }
+  .uneCharge { display:grid; grid-template-columns:auto 1fr auto auto; align-items:center; gap:.8em; padding:.5em 0; border-bottom:1px solid #222b3a; color:#ffd54a; font-variant-numeric:tabular-nums; }
+  .uneCharge.fini { color:#2ecc71; }
+  .uneCharge input { font:inherit; min-width:0; padding:.35em .5em; border-radius:6px; border:1px solid #334; background:#0b0f17; color:var(--texte); }
+  #listeCharges .vide { color:var(--gris); padding:.6em 0; }
+  #bPile.fini { color:#0b0f17; background:#2ecc71; border-color:#2ecc71; }
+  #alertePile { position:fixed; left:2vw; bottom:9vh; z-index:40; display:flex; align-items:center; gap:1.1em; font-size:max(17px, 2.8vh); font-weight:700; padding:.8em 1.2em; border:none; border-radius:.6em; background:#2ecc71; color:#0b0f17; cursor:pointer; text-align:left; box-shadow:0 .5vh 3vh #000a; animation:pile 1.2s infinite alternate; }
+  #alertePile small { display:block; font-weight:500; font-size:.7em; }
+  @keyframes pile { from { transform:scale(1); } to { transform:scale(1.05); } }
+  [hidden] { display:none !important; }
+  .perdue { font-style:normal; font-size:.5em; font-weight:700; color:#12161f; background:#ffb020; border-radius:.3em; padding:.15em .5em; margin-left:.6em; vertical-align:middle; white-space:nowrap; }
+  .essai { display:flex; gap:.5em; }
+  #repTexte { font-size:1.5em; margin:0 0 .6em; }
+  /* Classement en ligne */
+  .retirer { font-size:.8em !important; padding:.1em .55em !important; color:var(--gris) !important; }
+  .volet .actions { flex-wrap:wrap; }
+  #zoneLigne { display:flex; flex-wrap:wrap; align-items:center; gap:.6em; padding:1.2vh 2vw; border-top:1px solid #2a3140; }
+  #zoneLigne a { color:#7fb0ff; word-break:break-all; } #ligneMsg { color:#ffd54a; }
+  #cLigne.ok { border-color:#2ecc71; color:#2ecc71; } #cLigne.attente { border-color:#ffb020; color:#ffb020; }
+  #retourMenu { color:var(--gris); text-decoration:none; padding:.3em .5em; }
+  /* Téléphone et tablette : pas de clavier ni de module USB, donc des boutons d'essai en bas */
+  #essais { display:none; }
+  body.tactile footer { display:none; }
+  body.tactile #essais { flex:none; display:flex; flex-wrap:wrap; gap:8px; justify-content:center; padding:10px; background:var(--carte); }
+  #essais button { font:inherit; font-size:15px; min-height:44px; min-width:44px; padding:0 12px; border-radius:10px; border:1px solid #334; background:#1e2636; color:var(--texte); }
+  #essais .go { border-color:#2ecc71; color:#2ecc71; font-weight:700; } #essais button:disabled { opacity:.35; }
+  body.tactile header { flex-wrap:wrap; gap:8px; padding:8px 10px; font-size:15px; }
+  body.tactile header button { font-size:14px; min-height:40px; padding:0 10px; }
+  body.tactile #reglage { gap:8px; } body.tactile #reglageVal { font-size:18px; } body.tactile #reglage button { min-width:40px; }
+  body.tactile #modules, body.tactile #serie, body.tactile #bPause, body.tactile #bStop { display:none; }
+  body.tactile #etat { flex:1 1 40%; }
+  @media (orientation:portrait) {
+    body.tactile #bandeau { height:11vh; font-size:8vw; } body.tactile #bandeau.bref { font-size:9vw; }
+    body.tactile table { font-size:3.7vw; } body.tactile #classement em { display:block; width:max-content; margin:0; }
+    body.tactile #records { grid-template-columns:repeat(2, 1fr); } body.tactile #records div { font-size:3.6vw; }
+    body.tactile #course .chrono { font-size:12vw; } body.tactile .volet .panneau, body.tactile #reglages .panneau { max-height:88dvh; }
+    body.tactile .volet table { font-size:14px; white-space:normal; } body.tactile .volet td, body.tactile .volet th { padding:.5em .3em; }
+    body.tactile #tableClass tr > :nth-child(6), body.tactile #tableClass tr > :nth-child(5) { display:none; }
+    body.tactile .onglets, body.tactile .volet .tri { flex-wrap:wrap; }
+    body.tactile .marche .qui { font-size:4vw; } body.tactile .marche .temps { font-size:3.4vw; } body.tactile #podium { padding-bottom:22vh; } body.tactile #podium h1 { font-size:12vw; }
+    body.tactile .boutonsPodium { flex-wrap:wrap; justify-content:center; bottom:3vh; } body.tactile .boutonsPodium button { font-size:14px; min-height:44px; } body.tactile .suite { bottom:18vh; font-size:3.6vw; text-align:center; } body.tactile .bouteille { display:none; }
+    body.tactile .marche { width:28vw; } body.tactile .marche .icone { font-size:15vw; } body.tactile .p1 .icone { font-size:21vw; }
+    body.tactile #record { top:13vh; font-size:4.3vw; padding:.5em .9em; white-space:nowrap; max-width:96vw; }
+    body.tactile #classement td { padding:.35em 1cqw; } body.tactile #course table { min-width:96cqw; } body.tactile #course th { font-size:3vw; padding:.5em 1cqw; } body.tactile td .corr button { font-size:14px; }
+  }
+  @media (orientation:landscape) { body.tactile #essais { padding:5px; gap:6px; } body.tactile #essais button { min-height:36px; font-size:13px; } body.tactile header { padding:4px 8px; } body.tactile header button { min-height:32px; } }
+  body.tactile { height:100dvh; }
+</style>
+</head>
+<body>
+<header>
+  <a id="retourMenu" href="./" hidden>‹ Menu</a>
+  <div id="mode">FOOT</div>
+  <div id="etat">En attente</div>
+  <div id="reglage"><span id="reglageNom">Durée</span><button id="bMoins" title="Moins (flèche bas)">−</button><span id="reglageVal">3:00</span><button id="bPlus" title="Plus (flèche haut)">+</button></div>
+  <button id="bPilotes">Pilotes</button>
+  <button id="bClassements">Classements</button>
+  <button id="bReglages">Réglages</button>
+  <button id="bPile" title="Rappel de charge des batteries"><span class="pile"><i></i></span><span id="pileTexte">Charge</span></button>
+  <button id="bVerrou" title="Bouton public">Verrouiller</button>
+  <button id="bPause">Pause</button>
+  <button id="bStop">Stop</button>
+  <div id="modules"></div>
+  <button id="serie">Ajouter un module</button>
+</header>
+
+<main id="foot">
+  <div class="equipe bleu"><div class="nom" id="nomA"></div><div class="score" id="scoreA">0</div><span class="corr" data-equipe="0"><button data-d="-1" title="Retirer un but">−</button><button data-d="1" title="Ajouter un but">+</button></span></div>
+  <div class="chrono" id="chronoFoot">3:00</div>
+  <div class="equipe rouge"><div class="nom" id="nomB"></div><div class="score" id="scoreB">0</div><span class="corr" data-equipe="1"><button data-d="-1" title="Retirer un but">−</button><button data-d="1" title="Ajouter un but">+</button></span></div>
+</main>
+
+<main id="course" hidden>
+  <div class="chrono" id="chronoCourse">0:00</div>
+  <div id="records" hidden></div>
+  <table>
+    <thead><tr><th>Pos.</th><th>Voiture</th><th>Tours</th><th>Dernier tour</th><th>Meilleur tour</th></tr></thead>
+    <tbody id="classement"></tbody>
+  </table>
+</main>
+
+<div id="bandeau"></div>
+<div id="essais"><button class="go" data-f="lancer">Lancer</button><button data-f="mode">Mode</button><button data-f="pause">Pause</button><button data-f="stop">Stop</button><span id="essaisJeu" style="display:contents"></span></div>
+
+<div id="feux" hidden>
+  <div class="boitier"><div class="lampe"></div><div class="lampe"></div><div class="lampe"></div><div class="lampe"></div></div>
+  <div class="anneau">
+    <svg viewBox="0 0 120 120"><circle class="fond" cx="60" cy="60" r="52"/><circle class="jauge" id="jauge" cx="60" cy="60" r="52"/></svg>
+    <div id="feuTexte"></div>
+  </div>
+</div>
+
+<div id="podium" hidden>
+  <canvas id="confettis"></canvas>
+  <h1>PODIUM</h1>
+  <div id="record" hidden></div>
+  <div class="bouteille g">🍾</div><div class="bouteille d">🍾</div>
+  <div class="marches" id="marches"></div>
+  <div class="suite" id="suite"></div>
+  <div class="boutonsPodium"><button id="pMenu">Retour au menu (Entrée)</button><button id="pNouveaux">Nouveaux pilotes (N)</button><button id="pClass">Classements (C)</button></div>
+</div>
+<div id="pilotes" class="volet" hidden>
+  <div class="panneau">
+    <h2>PILOTES DE LA SESSION</h2>
+    <div class="corps"><div id="listePilotes"></div><small style="color:var(--gris)">Décoche les voitures qui ne courent pas.</small></div>
+    <div class="actions"><button id="nEffacer">Effacer les pseudos</button><button id="nFermer" class="ok">Valider</button></div>
+  </div>
+</div>
+<div id="classements" class="volet" hidden>
+  <div class="panneau">
+    <h2>CLASSEMENTS</h2>
+    <div class="onglets" id="periodes"><button data-p="jour">Aujourd'hui</button><button data-p="semaine">Semaine</button><button data-p="annee">Année</button><button data-p="toujours">Toujours</button></div>
+    <div class="tri" id="tri">Classer par <button data-t="tour">Meilleur tour</button><button data-t="victoires">Victoires</button></div>
+    <div class="corps" id="tableClass"></div>
+    <form id="zoneCode" hidden><span id="codeTexte"></span><input id="code" type="password" inputmode="numeric" autocomplete="off" placeholder="Code"><button type="submit">Confirmer</button><button type="button" id="codeAnnuler">Annuler</button><span id="codeMsg"></span></form>
+    <form id="zoneLigne" hidden><span id="ligneTexte"></span><input id="ligneMdp" type="password" autocomplete="current-password" placeholder="Mot de passe"><button type="submit" id="ligneOk">Connecter</button><button type="button" id="ligneStop">Ne plus envoyer</button><button type="button" id="ligneFermer">Fermer</button><span id="ligneMsg"></span></form>
+    <div class="actions"><button id="cRaz">Remettre à zéro</button><button id="cLigne">Mettre en ligne</button><button id="cSauver">Sauvegarder</button><button id="cReprendre">Reprendre une sauvegarde</button><input id="cFichier" type="file" accept=".json,application/json" hidden><button id="cFermer" class="ok">Fermer</button></div>
+  </div>
+</div>
+<div id="reglages" hidden>
+  <div class="panneau">
+    <h2>RÉGLAGES</h2>
+    <div class="onglets"><button data-o="foot">Arène / foot</button><button data-o="course">Course</button><button data-o="general">Général</button></div>
+    <section data-o="foot"></section>
+    <section data-o="course" hidden></section>
+    <section data-o="general" hidden></section>
+    <div class="actions"><button id="rDefaut">Remettre les valeurs d'origine</button><button id="rFermer">Fermer</button></div>
+  </div>
+</div>
+<div id="reprise" class="volet" hidden>
+  <div class="panneau">
+    <h2>PARTIE INTERROMPUE</h2>
+    <div class="corps"><p id="repTexte"></p><small style="color:var(--gris)">Elle reprend en pause. Remets les voitures en place, puis appuie sur P.</small></div>
+    <div class="actions"><button id="repNon">Abandonner (Échap)</button><button id="repOui" class="ok">Reprendre (Entrée)</button></div>
+  </div>
+</div>
+<div id="accueil" hidden><div class="marque" id="aMarque"></div><div><h2 id="aTitre"></h2><div id="aCorps"></div></div><div class="invite" id="aInvite"></div></div>
+<button id="alerteModule" hidden><span id="amTexte"></span><small>Rebranche l'USB. Clique pour masquer.</small></button>
+<div id="charges" hidden>
+  <h2>CHARGES EN COURS</h2>
+  <div id="listeCharges"></div>
+  <div class="bas"><button id="chNouvelle">+ Lancer une charge</button><button id="chFermer">Fermer</button></div>
+</div>
+<button id="alertePile" hidden><span class="pile"><i style="width:100%"></i></span><span><span id="alerteTexte"></span> : temps de charge écoulé<small>Débranche-les, puis clique ici</small></span></button>
+<footer><span>N = pilotes · C = classements · R = réglages · Espace = bouton public · Entrée = lancement animateur · V = verrou · A / B = but cage 1 / 2 · 1 à 6 = voiture · P = pause · S = stop · M = mode · ↑ ↓ = durée ou tours · F = plein écran</span><span id="version"></span></footer>
+
+<script>
+// ------------------------------------------------------------------
+// RÉGLAGES : tout ce qui se change sans toucher au reste du code
+// ------------------------------------------------------------------
+const VERSION = '24/12/2026 - 2';      // affichée en bas à droite de l'écran : elle dit quel fichier tourne
+// Ce sont les valeurs d'origine. Tout se règle ensuite à l'écran, bouton « Réglages » (ou touche R),
+// et la page retient les derniers réglages d'une séance à l'autre.
+const CONFIG = {
+  equipes: ['Les Bleus', 'Les Rouges'],   // les Bleus défendent la cage 1, les Rouges la cage 2
+  butsVictoire: 0,                // 0 : le match se joue au temps. Sinon, la première équipe qui atteint ce nombre de buts gagne.
+  intervalleDepart: 1.2,          // secondes entre deux signaux du départ en 4 temps
+  dureeMatch: 180,                // durée d'un match en secondes
+  butEnOr: true,                  // prolongation au premier but en cas d'égalité
+  butEnOrMax: 60,                 // durée maximale du but en or en secondes, puis match nul. 0 : sans limite
+  blocageBut: 5,                  // secondes pendant lesquelles un nouveau but est ignoré
+  pauseEntreParties: 60,          // secondes avant de pouvoir relancer
+  toursCourse: 10,                // nombre de tours d'une course
+  delaiArrivee: 60,               // secondes laissées aux autres pour finir après l'arrivée du premier
+  dureeMaxCourse: 300,            // secondes, sécurité si personne ne finit
+  tourMinimum: 3,                 // secondes, PAR VOITURE : après un passage, la ligne ignore cette voiture pendant ce délai
+                                  // (cercles sur la ligne, marche avant / arrière). Règle-le à environ la moitié du meilleur tour possible.
+  alerteVoiture: 30,              // secondes sans passer sous le portique avant l'alerte « plus vue ». 0 : jamais
+  nomAccueil: 'CYBER FUN',        // affiché en grand sur l'écran d'accueil
+  delaiAccueil: 30,               // secondes sans activité avant l'écran d'accueil du mode course. 0 : jamais
+  dureeCharge: 90,                // rappel de charge des batteries, en minutes
+  codeAdmin: '3898',              // demandé pour remettre un classement à zéro
+  verrouAuto: false,              // true : le bouton public se verrouille tout seul à la fin de chaque partie
+  pauseStopParESP32: false,       // false : pause et stop uniquement au clavier ou à l'écran (animateur). Le bouton public ne fait que lancer.
+  voix: true,
+  sons: true,                     // klaxon, sifflet, fanfare... false : il ne reste que les bips
+  volume: 80,                     // sons et voix, en %
+  voitures: [
+    { id: 1, nom: 'Voiture 1', couleur: '#2f7bff' },
+    { id: 2, nom: 'Voiture 2', couleur: '#ff4338' },
+    { id: 3, nom: 'Voiture 3', couleur: '#2ecc71' },
+    { id: 4, nom: 'Voiture 4', couleur: '#f1c40f' },
+    { id: 5, nom: 'Voiture 5', couleur: '#e67e22' },
+    { id: 6, nom: 'Voiture 6', couleur: '#ecf0f1' }
+  ]
+};
+
+// ------------------------------------------------------------------
+// ÉTAT
+// ------------------------------------------------------------------
+let mode = 'foot';            // 'foot' ou 'course'
+let etat = 'attente';         // attente | decompte | jeu | pause | fini
+let partie = 0;               // numéro de partie : annule les minuteries d'une partie arrêtée
+let debutPause = 0;
+let verrou = false;           // true : le bouton public est désactivé par l'animateur
+let resteClassement = '';
+let debut = 0;                // instant du coup d'envoi (ms)
+let score = [0, 0];
+let butEnOrEnCours = false;
+let blocageJusqua = 0;
+let debutOr = 0;              // début du but en or
+let recordJour = 0;           // meilleur tour du jour au départ de la course (ms), 0 : aucun
+let dernierTourDit = false;
+let finPause = 0;
+let voitures = [];
+let arrives = 0;              // nombre de voitures déjà arrivées
+let finDelai = 0;             // instant limite pour finir après l'arrivée du premier
+let toursPartie = CONFIG.toursCourse;   // objectif de la course en cours ou de la dernière course jouée
+let dureePartie = CONFIG.dureeMatch;    // durée du match en cours
+let flashJusqua = {};         // clignotement de la ligne d'une voiture qui boucle un tour
+
+const $ = id => document.getElementById(id);
+const maintenant = () => performance.now();
+
+// ------------------------------------------------------------------
+// SON ET VOIX
+// ------------------------------------------------------------------
+let audio = null, sortie = null, bruit = null;
+function reveilAudio() {
+  if (!audio) try {
+    audio = new (window.AudioContext || window.webkitAudioContext)();
+    sortie = audio.createGain();
+    const limite = audio.createDynamicsCompressor();       // plusieurs sons ensemble ne saturent pas les enceintes
+    sortie.connect(limite); limite.connect(audio.destination);
+    bruit = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate);
+    const d = bruit.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  } catch (e) { audio = null; }
+  if (audio && audio.state === 'suspended') audio.resume();
+}
+document.addEventListener('pointerdown', reveilAudio, true);     // le navigateur exige un premier clic avant de jouer un son
+function bip(freq, duree) {
+  if (!audio) return;
+  const o = audio.createOscillator(), g = audio.createGain();
+  sortie.gain.value = CONFIG.volume / 100;
+  o.frequency.value = freq; o.type = 'square'; g.gain.value = 0.19;
+  o.connect(g); g.connect(sortie);
+  o.start(); o.stop(audio.currentTime + duree);
+}
+// Une note : instant (s), fréquence, durée, force, timbre, fréquence d'arrivée si elle glisse
+function note(t, freq, duree, force, type, vers) {
+  const o = audio.createOscillator(), g = audio.createGain(), f = audio.createBiquadFilter(), t0 = audio.currentTime + t;
+  o.type = type || 'sawtooth'; o.frequency.setValueAtTime(freq, t0); if (vers) o.frequency.exponentialRampToValueAtTime(vers, t0 + duree);
+  f.type = 'lowpass'; f.frequency.value = 3200;             // rien d'aigu : agréable de près, même longtemps
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(force, t0 + 0.02);
+  g.gain.setValueAtTime(force, t0 + Math.max(0.03, duree - 0.08)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + duree);
+  o.connect(f); f.connect(g); g.connect(sortie); o.start(t0); o.stop(t0 + duree + 0.02);
+}
+function souffle(t, duree, freq, force, monte) {            // foule, moteur : du bruit filtré
+  const n = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain(), t0 = audio.currentTime + t;
+  n.buffer = bruit; n.loop = true; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 0.7;
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(force, t0 + monte); g.gain.exponentialRampToValueAtTime(0.0001, t0 + duree);
+  n.connect(f); f.connect(g); g.connect(sortie); n.start(t0); n.stop(t0 + duree + 0.02);
+}
+const sonsPrets = () => { if (!audio || !CONFIG.sons) return false; sortie.gain.value = CONFIG.volume / 100; return true; };
+function sonBut() {                                         // corne de stade, puis la foule
+  if (!sonsPrets()) { bip(660, 0.15); setTimeout(() => bip(990, 0.4), 160); return; }
+  [[0, 0.28], [0.36, 1.0]].forEach(([t, d]) => [233, 294, 349, 235].forEach(f => note(t, f, d, 0.13)));
+  souffle(0.2, 3, 900, 0.5, 0.5); souffle(0.2, 2.8, 1700, 0.2, 0.7);
+}
+function siffler(t, duree) { for (let i = 0; i < duree / 0.05; i++) note(t + i * 0.05, i % 2 ? 2050 : 2250, 0.06, 0.3, 'triangle'); }
+function sonDepart(m) {
+  if (!sonsPrets()) { bip(880, 0.7); return; }
+  [523, 659, 784].forEach(f => note(0, f, 0.7, 0.1, 'square'));
+  if ((m || mode) === 'foot') siffler(0.15, 0.6);
+  else { note(0.05, 60, 1.6, 0.3, 'sawtooth', 260); note(0.05, 91, 1.6, 0.2, 'sawtooth', 392); souffle(0, 1.7, 500, 0.3, 0.3); }
+}
+function sonFanfare() {
+  if (!sonsPrets()) return;
+  [[0, 392, 0.16], [0.18, 392, 0.16], [0.36, 392, 0.16], [0.54, 523, 0.5], [1.06, 440, 0.24], [1.32, 523, 0.24], [1.58, 659, 0.24], [1.84, 784, 1.1]]
+    .forEach(([t, f, d]) => { note(t, f, d, 0.16); note(t, f / 2, d, 0.12); note(t, f * 1.5, d, 0.05); });
+  souffle(1.6, 3, 1000, 0.4, 0.6);
+}
+function sonFinMatch(t) { if (!sonsPrets()) { bip(300, 1.2); return; } siffler(t, 0.35); siffler(t + 0.5, 0.35); siffler(t + 1.0, 1.0); }
+function sonJingle() { if (!sonsPrets()) { bip(660, 0.15); setTimeout(() => bip(990, 0.5), 160); return; } [523, 659, 784, 1047].forEach((f, i) => note(i * 0.1, f, i === 3 ? 0.5 : 0.12, 0.15, 'square')); }
+function sonCloche() { if (!sonsPrets()) { bip(900, 0.3); return; } [0, 0.28, 0.56].forEach(t => { note(t, 880, 0.26, 0.2, 'triangle'); note(t, 1320, 0.2, 0.08, 'triangle'); }); }
+let dernierTic = 0;
+function tic(reste) {                                       // les 10 dernières secondes, les 3 dernières plus aiguës
+  const n = Math.ceil(reste);
+  if (n === dernierTic) return;
+  dernierTic = n;
+  if (CONFIG.sons && n > 0 && n <= 10) bip(n <= 3 ? 1000 : 620, n <= 3 ? 0.16 : 0.07);
+}
+let attenteVoix = 0;
+function taire() { clearTimeout(attenteVoix); if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+function dire(texte, delai) {                               // delai (ms) : laisse passer le son avant de parler
+  taire();
+  if (!CONFIG.voix || !('speechSynthesis' in window)) return;
+  const parler = () => {
+    const u = new SpeechSynthesisUtterance(texte);
+    u.lang = 'fr-FR'; u.rate = 1.05; u.volume = CONFIG.volume / 100;
+    speechSynthesis.speak(u);
+  };
+  if (delai && CONFIG.sons) attenteVoix = setTimeout(parler, delai); else parler();
+}
+
+// ------------------------------------------------------------------
+// LIAISON SÉRIE AVEC L'ESP32 (Chrome ou Edge sur PC)
+// Reçu de l'ESP32 :  BTN (bouton public : lance une partie, rien d'autre)  |  GOAL 1  |  GOAL 2  |  LAP <id>
+//                    PAUSE et STOP ne sont acceptés que si CONFIG.pauseStopParESP32 vaut true
+// Envoyé à l'ESP32 : FX IDLE | FX LOCK | FX COUNT | FX START1 | FX START2 | FX START3 | FX GO | FX GOAL1 | FX GOAL2 | FX WIN | FX PAUSE | FX END
+// ------------------------------------------------------------------
+const ecrivains = new Set();          // un par module branché
+const modules = {};                   // rôle -> instant du dernier signe de vie
+const encodeur = new TextEncoder();
+function envoyer(cmd) { for (const e of ecrivains) e.write(encodeur.encode(cmd + '\n')).catch(() => {}); }
+
+async function ouvrirPort(port) {
+  let ecrivain = null, ouvert = false, tuyau = null;
+  try {
+    await port.open({ baudRate: 115200 }); ouvert = true;
+    ecrivain = port.writable.getWriter();
+    ecrivains.add(ecrivain);
+    setTimeout(() => { if (ecrivain) ecrivain.write(encodeur.encode('WHO\n')).catch(() => {}); }, 1500);
+    const texte = new TextDecoderStream();
+    tuyau = port.readable.pipeTo(texte.writable).catch(() => {});
+    const lecteur = texte.readable.getReader();
+    let tampon = '';
+    for (;;) {
+      const { value, done } = await lecteur.read();
+      if (done) break;
+      tampon += value;
+      let i;
+      while ((i = tampon.indexOf('\n')) >= 0) { traiterLigne(tampon.slice(0, i)); tampon = tampon.slice(i + 1); }
+    }
+  } catch (e) { console.warn('Liaison série :', e); }
+  if (ecrivain) { ecrivains.delete(ecrivain); try { ecrivain.releaseLock(); } catch (e) {} ecrivain = null; }
+  await tuyau;
+  if (ouvert) try { await port.close(); } catch (e) {}          // libère le port : il pourra être rouvert au rebranchement
+}
+
+// Diagnostic : hors partie, chaque capteur qui réagit s'affiche en haut de l'écran
+let diagTexte = '', diagFin = 0;
+function diag(texte) { diagTexte = texte; diagFin = maintenant() + 4000; }
+
+function traiterLigne(ligne) {
+  ligne = ligne.trim();
+  if (ligne.startsWith('HELLO ')) { const r = ligne.slice(6); if (!modules[r]) diag('module ' + r + ' connecté'); modules[r] = maintenant(); }
+  else if (ligne === 'BTN') boutonPret(true);
+  else if (CONFIG.pauseStopParESP32 && ligne === 'PAUSE') pauseReprise();
+  else if (CONFIG.pauseStopParESP32 && ligne === 'STOP') arreter();
+  else if (ligne.startsWith('GOAL ')) but(parseInt(ligne.slice(5), 10));
+  else if (ligne.startsWith('LAP ')) passage(parseInt(ligne.slice(4), 10));
+}
+$('serie').addEventListener('click', async () => {
+  reveilAudio();
+  if (!('serial' in navigator)) { alert('La liaison série demande Chrome ou Edge sur PC.'); return; }
+  try { ouvrirPort(await navigator.serial.requestPort()); } catch (e) {}
+});
+if ('serial' in navigator) navigator.serial.getPorts().then(ports => ports.forEach(ouvrirPort));
+if ('serial' in navigator) navigator.serial.addEventListener('connect', e => setTimeout(() => ouvrirPort(e.target), 800)); // module rebranché : il revient tout seul
+
+function afficherModules() {
+  const t = maintenant();
+  $('modules').innerHTML = ['CAGE1', 'CAGE2', 'LIGNE'].map(r =>
+    '<span class="' + (modules[r] && t - modules[r] < 8000 ? 'ok' : '') + '">' + r + '</span>').join('');
+}
+
+// ------------------------------------------------------------------
+// DÉROULEMENT D'UNE PARTIE
+// ------------------------------------------------------------------
+function bandeau(texte, duree) {
+  const el = $('bandeau');
+  el.textContent = '';
+  el.classList.toggle('bref', !!duree);                  // message bref : plus gros, doré, puis il s'efface tout seul
+  if (texte) { const sp = document.createElement('span'); sp.textContent = texte; el.appendChild(sp); ajusterBandeau(); }
+  if (duree) setTimeout(() => { if ($('bandeau').textContent === texte) bandeau(''); }, duree);
+}
+function ajusterBandeau() {                              // un message plus large que l'écran est réduit pour tenir sur une ligne
+  const el = $('bandeau'), sp = el.firstElementChild;
+  if (!sp) return;
+  sp.style.fontSize = '';
+  const trop = sp.offsetWidth / (el.clientWidth * 0.94);
+  if (trop > 1) sp.style.fontSize = (100 / trop) + '%';
+}
+
+function boutonPret(publicBtn) {
+  reveilAudio();
+  if (!$('reprise').hidden) { if (!publicBtn) reprendrePartie(); return; }       // seul l'animateur décide de la partie interrompue
+  if (!$('reglages').hidden || !$('pilotes').hidden) { diag('lancement refusé : ferme d\u2019abord le panneau ouvert'); return; }
+  if (!publicBtn && (etat === 'fini' || !$('podium').hidden)) { retourMenu(); return; }     // animateur : l'écran de fin ramène au menu
+  if (publicBtn && verrou) { bip(200, 0.15); diag('bouton public appuyé, mais verrouillé'); return; }
+  if (etat === 'attente' || (etat === 'fini' && maintenant() >= finPause)) lancerDecompte();
+}
+
+function retourMenu() {
+  if (!reglable()) return;
+  partie++;                                        // annule un podium qui allait s'afficher
+  etat = 'attente'; voitures = []; score = [0, 0]; flashJusqua = {}; butEnOrEnCours = false;
+  cacherPodium(); bandeau('');
+  taire();
+  envoyer(verrou ? 'FX LOCK' : 'FX IDLE'); bip(500, 0.08);
+  afficher();
+}
+
+function basculerVerrou() {
+  verrou = !verrou;
+  bip(verrou ? 300 : 700, 0.15);
+  if (etat === 'attente' || etat === 'fini') envoyer(verrou ? 'FX LOCK' : 'FX IDLE');
+  majSuite(); afficher();
+}
+
+function majSuite() {
+  const attente = etat === 'fini' ? Math.ceil((finPause - maintenant()) / 1000) : 0;
+  $('suite').textContent = (resteClassement ? resteClassement + '   —   ' : '') +
+    (attente > 0 && !verrou ? 'Course suivante possible dans ' + mmss(attente) : verrou ? 'Préparation de la course suivante, patientez' : 'Appuyez sur PRÊT pour la course suivante');
+}
+
+// Départ en 4 temps : 1 feu rouge, 2 feux rouges, 3 feux orange, 4 feux verts.
+// L'anneau se remplit entre deux signaux pour montrer le rythme.
+function feux(etape, texte) {
+  const el = $('feux');
+  el.hidden = !etape;
+  if (!etape) return;
+  const code = etape === 4 ? 'v' : etape === 3 ? 'o' : 'r';
+  const teinte = { r: '#ff2a1f', o: '#ff9d00', v: '#19e35a' }[code];
+  el.querySelectorAll('.lampe').forEach((l, i) => { l.className = 'lampe' + (etape === 4 || i < etape ? ' ' + code : ''); });
+  const j = $('jauge');
+  j.style.stroke = teinte;
+  j.classList.remove('charge');
+  if (etape < 4) {
+    j.style.strokeDashoffset = '';
+    j.style.setProperty('--duree', CONFIG.intervalleDepart + 's');
+    void j.getBoundingClientRect();              // relance l'animation de remplissage
+    j.classList.add('charge');
+  } else j.style.strokeDashoffset = '0';         // au vert, l'anneau reste plein
+  $('feuTexte').textContent = texte;
+  $('feuTexte').style.color = teinte;
+}
+
+function lancerDecompte() {
+  $('charges').hidden = $('classements').hidden = $('accueil').hidden = true;
+  etat = 'decompte';
+  const id = ++partie;
+  score = [0, 0]; butEnOrEnCours = false; blocageJusqua = 0;
+  arrives = 0; finDelai = 0; flashJusqua = {}; debutOr = 0; dernierTic = 0; dernierTourDit = false; oublierPartie();
+  toursPartie = CONFIG.toursCourse; dureePartie = CONFIG.dureeMatch;
+  voitures = engagees().map(v => ({ ...v, nom: nomPilote(v), tours: 0, dernierT: 0, dernier: null, meilleur: null, total: 0, fini: false, place: 0, tempsFinal: 0 }));
+  cacherPodium(); bandeau('');
+  afficher();
+  envoyer('FX COUNT');
+  dire('Attention au départ');
+
+  const d = CONFIG.intervalleDepart * 1000, t0 = 1500;
+  ['3', '2', '1'].forEach((chiffre, i) => setTimeout(() => {
+    if (id !== partie) return;
+    feux(i + 1, chiffre); bip(440, 0.2); envoyer('FX START' + (i + 1));
+  }, t0 + i * d));
+  setTimeout(() => { if (id !== partie) return; feux(4, 'GO'); sonDepart(); coupDenvoi(); }, t0 + 3 * d);
+  setTimeout(() => { if (id === partie) feux(0); }, t0 + 3 * d + 1300);
+}
+
+function coupDenvoi() {
+  etat = 'jeu'; debut = maintenant();
+  recordJour = (meilleurDe('jour') || { m: 0 }).m;
+  voitures.forEach(v => { v.dernierT = v.vue = debut; });   // le tour 1 est chronométré depuis le départ
+  envoyer('FX GO');
+  afficher();
+}
+
+function but(cage) {
+  if (etat === 'attente' || etat === 'fini') diag('capteur de la cage ' + cage + ' déclenché');
+  if (mode !== 'foot' || etat !== 'jeu') return;
+  if (cage !== 1 && cage !== 2) return;
+  if (maintenant() < blocageJusqua) return;
+  blocageJusqua = maintenant() + CONFIG.blocageBut * 1000;
+  const marqueur = cage === 1 ? 1 : 0;      // la balle entre dans la cage 1 : point pour l'équipe 2
+  score[marqueur]++;
+  envoyer('FX GOAL' + cage);
+  sonBut();
+  bandeau('BUT !', 2000);
+  dire('But pour ' + CONFIG.equipes[marqueur].toLowerCase(), 1300);
+  const el = $(marqueur === 0 ? 'scoreA' : 'scoreB');
+  el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+  afficher();
+  if ((CONFIG.butsVictoire && score[marqueur] >= CONFIG.butsVictoire) || butEnOrEnCours) terminer();
+}
+
+const ordinal = n => n === 2 ? 'deuxième' : n === 3 ? 'troisième' : n + 'e';
+
+function passage(id) {
+  if (etat === 'attente' || etat === 'fini') diag('voiture ' + id + ' vue sur la ligne');
+  if (mode !== 'course' || etat !== 'jeu') return;
+  const v = voitures.find(x => x.id === id);
+  if (!v || v.fini) return;
+  const t = maintenant();
+  v.vue = t;
+  const temps = t - v.dernierT;
+  if (temps < CONFIG.tourMinimum * 1000) return;
+  memoriser(v);
+  v.tours++; v.dernier = temps; v.dernierT = t; v.total = t - debut;
+  if (v.meilleur === null || temps < v.meilleur) v.meilleur = temps;
+  flashJusqua[id] = t + 700;
+  bip(1200, 0.06);
+  const record = recordJour > 0 && temps < recordJour;
+  if (record) { recordJour = temps; sonJingle(); bandeau('RECORD DU JOUR : ' + tour(temps), 2500); dire('Record du jour pour ' + v.nom, 600); }
+  apresTour(v, t, record);
+}
+
+function apresTour(v, t, record) {
+  if (v.tours >= toursPartie) {                    // cette voiture a fini, les autres continuent
+    v.fini = true; v.place = ++arrives; v.tempsFinal = v.total;
+    if (v.place === 1) {
+      finDelai = t + CONFIG.delaiArrivee * 1000;
+      envoyer('FX WIN');
+      if (!record) sonJingle();
+      bandeau(v.nom.toUpperCase() + ' GAGNE !', 3000);
+      dire('Victoire : ' + v.nom + ' !' + (record ? ' Et record du jour !' : ''), 600);
+    } else dire(v.nom + ', ' + ordinal(v.place) + (record ? ', et record du jour !' : ''));
+  } else if (v.tours === toursPartie - 1 && !dernierTourDit && !arrives) {      // le premier qui entame le dernier tour
+    dernierTourDit = true;
+    if (!record) { sonCloche(); bandeau('DERNIER TOUR', 2000); }
+    dire('Dernier tour pour ' + v.nom + (record ? '. Et record du jour !' : ''), 800);
+  }
+  afficher();
+  const enPiste = voitures.filter(x => x.tours > 0);
+  if (enPiste.length && enPiste.every(x => x.fini)) terminer();
+}
+
+// ------------------------------------------------------------------
+// CORRECTIONS DE L'ANIMATEUR : boutons − et + pendant une partie
+// ------------------------------------------------------------------
+const corrigeable = () => etat === 'jeu' || etat === 'pause';
+function memoriser(v) { (v.histo = v.histo || []).push({ dernier: v.dernier, meilleur: v.meilleur, dernierT: v.dernierT, total: v.total }); }
+function corrigerBut(equipe, d) {
+  if (mode !== 'foot' || !corrigeable()) return;
+  score[equipe] = Math.max(0, score[equipe] + d); bip(d > 0 ? 700 : 350, 0.08);
+  afficher();                                            // si le score désigne un vainqueur, l'horloge termine le match
+}
+function corrigerTour(id, d) {
+  const v = voitures.find(x => x.id === id);
+  if (mode !== 'course' || !corrigeable() || !v) return;
+  const t = etat === 'pause' ? debutPause : maintenant();
+  if (d > 0) {
+    if (v.fini) return;
+    memoriser(v); v.vue = t; v.tours++; v.total = t - debut;        // tour manqué par le portique : compté, mais sans temps
+    bip(700, 0.08); apresTour(v, t);
+  } else {
+    if (!v.tours) return;
+    if (v.fini) {                                        // il n'avait pas fini : les suivants gagnent une place
+      voitures.forEach(x => { if (x.fini && x.place > v.place) x.place--; });
+      v.fini = false; v.place = 0; v.tempsFinal = 0; arrives--;
+      if (!arrives) { finDelai = 0; bandeau(etat === 'pause' ? 'PAUSE' : ''); }
+    }
+    v.tours--; Object.assign(v, v.histo.pop()); flashJusqua[id] = 0;
+    bip(350, 0.08); afficher();
+  }
+}
+document.querySelectorAll('#foot .corr button').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); corrigerBut(+b.parentElement.dataset.equipe, +b.dataset.d); }));
+$('classement').addEventListener('pointerdown', e => {   // le tableau est redessiné sans cesse : on écoute le tableau, pas chaque bouton
+  const b = e.target.closest('button'); if (!b) return;
+  e.preventDefault(); corrigerTour(+b.parentElement.dataset.voiture, +b.dataset.d);
+});
+
+function terminer() {
+  etat = 'fini'; oublierPartie();
+  afficher();
+  const id = partie;
+  finPause = maintenant() + CONFIG.pauseEntreParties * 1000;
+  finDelai = 0;
+  if (CONFIG.verrouAuto) verrou = true;
+  envoyer('FX END');
+  if (mode === 'foot') {
+    const apres = blocageJusqua - CONFIG.blocageBut * 1000 > maintenant() - 500 ? 1500 : 0;    // but décisif : le klaxon d'abord
+    sonFinMatch(apres / 1000);
+    if (score[0] === score[1]) { bandeau('MATCH NUL'); dire('Fin du match. Match nul.', 2200); }
+    else {
+      const g = score[0] > score[1] ? 0 : 1;
+      setTimeout(() => { if (id === partie && etat === 'fini') sonFanfare(); }, 2100 + apres);
+      bandeau('VICTOIRE : ' + CONFIG.equipes[g].toUpperCase());
+      dire('Fin du match. Victoire : ' + CONFIG.equipes[g].toLowerCase() + ', ' + Math.max(...score) + ' à ' + Math.min(...score) + '.', 5200 + apres);
+    }
+  } else {
+    const liste = classer().filter(v => v.tours > 0);
+    if (liste.length) {
+      const rec = enregistrerCourse(liste);
+      $('record').hidden = !rec; $('record').textContent = rec;
+      bandeau('');
+      setTimeout(() => { if (id === partie) { montrerPodium(); sonFanfare(); } }, 700);
+      const rangs = ['Premier', 'Deuxième', 'Troisième'];
+      dire('Course terminée. ' + liste.slice(0, 3).map((v, i) => rangs[i] + ' : ' + v.nom).join('. ') + '.' + (rec ? ' ' + rec.replace(/ : .*/, '') + ' !' : ''), 3900);
+    } else { bip(300, 1.2); bandeau('COURSE TERMINÉE'); dire('Course terminée.'); }
+  }
+}
+
+// ------------------------------------------------------------------
+// PODIUM, CONFETTIS ET CHAMPAGNE
+// ------------------------------------------------------------------
+const chrono = ms => { const s = ms / 1000; return Math.floor(s / 60) + ':' + (s % 60).toFixed(2).padStart(5, '0'); };
+let fete = false;
+
+function montrerPodium() {
+  const liste = classer().filter(v => v.tours > 0);
+  const icones = ['🏆', '🥈', '🥉'];
+  $('marches').innerHTML = [1, 0, 2].filter(i => liste[i]).map(i => {
+    const v = liste[i];
+    return '<div class="marche p' + (i + 1) + '"><div class="icone">' + icones[i] + '</div>' +
+      '<div class="qui"><span class="pastille" style="background:' + v.couleur + '"></span>' + esc(v.nom) + '</div>' +
+      '<div class="temps">' + (v.fini ? chrono(v.tempsFinal) : v.tours + ' tours') + '</div>' +
+      '<div class="bloc">' + (i + 1) + '</div></div>';
+  }).join('');
+  resteClassement = liste.slice(3).map((v, i) => (i + 4) + 'e ' + v.nom).join('  ·  ');
+  majSuite();
+  $('podium').hidden = false;
+  lancerConfettis();
+}
+
+function cacherPodium() { $('podium').hidden = true; fete = false; }
+
+function lancerConfettis() {
+  const c = $('confettis');
+  if (!c.getContext) return;
+  const ctx = c.getContext('2d');
+  c.width = window.innerWidth; c.height = window.innerHeight;
+  const couleurs = ['#ff4338', '#2f7bff', '#2ecc71', '#f1c40f', '#e67e22', '#ffffff', '#c56cf0'];
+  let p = [];
+  const t0 = maintenant();
+  fete = true;
+  const confetti = () => ({ x: Math.random() * c.width, y: -20, vx: (Math.random() - 0.5) * 3, vy: 2 + Math.random() * 4, r: 4 + Math.random() * 8,
+    a: Math.random() * 6.28, va: (Math.random() - 0.5) * 0.3, c: couleurs[Math.floor(Math.random() * couleurs.length)], g: 0.03 });
+  const bulle = gauche => {                       // jet de champagne depuis chaque bouteille
+    const angle = (gauche ? -Math.PI / 3 : -2 * Math.PI / 3) + (Math.random() - 0.5) * 0.5, v = 9 + Math.random() * 9;
+    return { x: gauche ? c.width * 0.09 : c.width * 0.91, y: c.height * 0.78, vx: Math.cos(angle) * v, vy: Math.sin(angle) * v,
+      r: 2 + Math.random() * 4, a: 0, va: 0, c: Math.random() < 0.5 ? '#ffe9a8' : '#fff6d6', g: 0.25, rond: true };
+  };
+  const image = () => {
+    if (!fete) { ctx.clearRect(0, 0, c.width, c.height); return; }
+    const t = maintenant() - t0;
+    if (p.filter(q => !q.rond).length < 300) for (let i = 0; i < 4; i++) p.push(confetti());
+    if (t > 2200 && t < 7500) for (let i = 0; i < 6; i++) p.push(bulle(i % 2 === 0));
+    ctx.clearRect(0, 0, c.width, c.height);
+    p = p.filter(q => q.y < c.height + 30);
+    for (const q of p) {
+      q.vy += q.g; q.x += q.vx; q.y += q.vy; q.a += q.va;
+      ctx.fillStyle = q.c;
+      if (q.rond) { ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 6.28); ctx.fill(); }
+      else { ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.a); ctx.fillRect(-q.r, -q.r / 2, q.r * 2, q.r); ctx.restore(); }
+    }
+    requestAnimationFrame(image);
+  };
+  requestAnimationFrame(image);
+}
+
+function pauseReprise() {
+  if (etat === 'jeu') {
+    etat = 'pause'; debutPause = maintenant();
+    envoyer('FX PAUSE'); bip(500, 0.3); bandeau('PAUSE'); dire('Pause');
+  } else if (etat === 'pause') {
+    const d = maintenant() - debutPause;          // on décale tous les repères de la durée de la pause
+    debut += d; debutOr += d; blocageJusqua += d; if (finDelai) finDelai += d;
+    voitures.forEach(v => { v.dernierT += d; v.vue += d; (v.histo || []).forEach(h => { h.dernierT += d; }); });
+    etat = 'jeu';
+    envoyer('FX GO'); bip(880, 0.4); bandeau('REPRISE', 1200); dire('Reprise');
+  }
+  afficher();
+}
+
+function arreter() {
+  if (etat === 'fini' || !$('podium').hidden) { retourMenu(); return; }
+  if (etat === 'attente') return;
+  oublierPartie();
+  partie++;                                        // annule décompte et annonces en cours
+  etat = 'attente'; butEnOrEnCours = false; finDelai = 0;
+  feux(null); cacherPodium();
+  taire();
+  envoyer(verrou ? 'FX LOCK' : 'FX IDLE'); bip(300, 0.5); bandeau('');
+  dire(mode === 'foot' ? 'Match arrêté' : 'Course arrêtée');
+  afficher();
+}
+
+function classer() {
+  return voitures.slice().sort((a, b) => (Number(b.fini) - Number(a.fini)) || (a.fini && b.fini ? a.place - b.place : 0) || (b.tours - a.tours) || (a.total - b.total));
+}
+
+// ------------------------------------------------------------------
+// RÉGLAGES (bouton « Réglages » ou touche R, entre deux parties)
+// Chaque changement est pris en compte tout de suite et retenu par la page.
+// ------------------------------------------------------------------
+const ORIGINE = JSON.parse(JSON.stringify(CONFIG));
+const CHAMPS = {
+  foot: [
+    { cle: 'equipe0', type: 'nom', titre: 'Équipe bleue', aide: 'Elle défend la cage 1' },
+    { cle: 'equipe1', type: 'nom', titre: 'Équipe rouge', aide: 'Elle défend la cage 2' },
+    { cle: 'dureeMatch', type: 'duree', min: 30, max: 1800, titre: 'Durée du match', aide: 'En minutes:secondes, de 0:30 à 30:00' },
+    { cle: 'butsVictoire', type: 'nombre', min: 0, max: 50, titre: 'Buts pour gagner', aide: '0 : le match se joue au temps' },
+    { cle: 'butEnOr', type: 'oui', titre: 'But en or en cas d\u2019égalité', aide: 'Prolongation : la première équipe qui marque gagne' },
+    { cle: 'butEnOrMax', type: 'duree', min: 0, max: 1800, titre: 'Durée maximale du but en or', aide: 'Ensuite, match nul. 0:00 : sans limite' },
+    { cle: 'blocageBut', type: 'nombre', min: 1, max: 30, pas: 0.5, titre: 'Délai entre deux buts (s)', aide: 'Évite de compter deux fois le même but' }
+  ],
+  course: [
+    { cle: 'toursCourse', type: 'nombre', min: 1, max: 99, titre: 'Nombre de tours' },
+    { cle: 'delaiArrivee', type: 'nombre', min: 0, max: 600, titre: 'Temps pour finir après le premier (s)', aide: 'Les autres continuent jusqu\u2019à la fin de ce délai' },
+    { cle: 'dureeMaxCourse', type: 'duree', min: 30, max: 3600, titre: 'Durée maximale d\u2019une course', aide: 'Sécurité si personne ne finit' },
+    { cle: 'tourMinimum', type: 'nombre', min: 1, max: 60, pas: 0.5, titre: 'Tour le plus court possible (s)', aide: 'Un passage plus rapproché est ignoré' },
+    { cle: 'alerteVoiture', type: 'nombre', min: 0, max: 300, titre: 'Alerte voiture plus vue après (s)', aide: 'LED débranchée ou batterie vide. 0 : jamais' },
+    { type: 'titre', titre: 'Voitures : nom et couleur' },
+    ...[0, 1, 2, 3, 4, 5].map(i => ({ cle: 'voiture' + i, type: 'pilote', i, titre: 'Voiture ' + (i + 1) }))
+  ],
+  general: [
+    { cle: 'intervalleDepart', type: 'nombre', min: 0.5, max: 3, pas: 0.1, titre: 'Rythme du départ (s)', aide: 'Temps entre deux feux' },
+    { cle: 'pauseEntreParties', type: 'nombre', min: 0, max: 600, titre: 'Attente entre deux parties (s)', aide: 'Le bouton public ne relance pas avant' },
+    { cle: 'voix', type: 'oui', titre: 'Annonces à la voix' },
+    { cle: 'sons', type: 'oui', titre: 'Sons d\u2019ambiance', aide: 'Klaxon de but, sifflet, départ, fanfare' },
+    { cle: 'volume', type: 'nombre', min: 0, max: 100, pas: 5, titre: 'Volume de la page (%)', aide: 'À régler avec celui du PC' },
+    { cle: 'essai', type: 'essai', titre: 'Essayer les sons' },
+    { cle: 'delaiAccueil', type: 'nombre', min: 0, max: 600, titre: 'Écran d\u2019accueil après (s)', aide: 'En mode course, classement en grand pour le public. 0 : jamais' },
+    { cle: 'dureeCharge', type: 'nombre', min: 5, max: 300, titre: 'Rappel de charge des batteries (min)', aide: 'Compte pour la prochaine charge lancée' },
+    { cle: 'verrouAuto', type: 'oui', titre: 'Verrouiller le bouton public à chaque fin de partie' }
+  ]
+};
+const CLES = ['dureeMatch', 'butsVictoire', 'butEnOr', 'blocageBut', 'toursCourse', 'delaiArrivee', 'dureeMaxCourse', 'tourMinimum', 'intervalleDepart', 'pauseEntreParties', 'voix', 'verrouAuto', 'dureeCharge', 'delaiAccueil', 'butEnOrMax', 'alerteVoiture', 'sons', 'volume'];
+const tousChamps = () => [].concat(CHAMPS.foot, CHAMPS.course, CHAMPS.general);
+const borner = (c, n) => { n = Math.min(c.max, Math.max(c.min, n)); return c.pas ? Math.round(n / c.pas) * c.pas : Math.round(n); };
+
+function sauver() {
+  const r = { equipes: CONFIG.equipes, voitures: CONFIG.voitures.map(v => ({ nom: v.nom, couleur: v.couleur })) };
+  CLES.forEach(k => { r[k] = CONFIG[k]; });
+  try { localStorage.setItem('arene.reglages', JSON.stringify(r)); } catch (e) {}
+}
+function charger() {
+  let r = null;
+  try { r = JSON.parse(localStorage.getItem('arene.reglages')); } catch (e) {}
+  if (!r) {                                            // anciens réglages (durée et tours seulement)
+    r = {};
+    try { r.dureeMatch = parseInt(localStorage.getItem('arene.dureeMatch'), 10); r.toursCourse = parseInt(localStorage.getItem('arene.toursCourse'), 10); } catch (e) {}
+  }
+  for (const c of tousChamps()) {
+    if (!CLES.includes(c.cle)) continue;
+    const v = r[c.cle];
+    if (c.type === 'oui') { if (typeof v === 'boolean') CONFIG[c.cle] = v; }
+    else if (typeof v === 'number' && isFinite(v)) CONFIG[c.cle] = borner(c, v);
+  }
+  if (Array.isArray(r.equipes)) r.equipes.slice(0, 2).forEach((n, i) => { if (typeof n === 'string' && n.trim()) CONFIG.equipes[i] = n.trim().slice(0, 16); });
+  if (Array.isArray(r.voitures)) r.voitures.slice(0, 6).forEach((v, i) => {
+    if (v && typeof v.nom === 'string' && v.nom.trim()) CONFIG.voitures[i].nom = v.nom.trim().slice(0, 16);
+    if (v && /^#[0-9a-f]{6}$/i.test(v.couleur)) CONFIG.voitures[i].couleur = v.couleur;
+  });
+}
+charger();
+
+const lireDuree = t => { const m = String(t).trim().match(/^(\d{1,3})(?:[:.,h ](\d{1,2}))?$/); return m ? parseInt(m[1], 10) * 60 + (m[2] ? parseInt(m[2].padEnd(2, '0'), 10) : 0) : NaN; };
+
+function construireReglages() {
+  for (const onglet of Object.keys(CHAMPS)) {
+    const sec = document.querySelector('#reglages section[data-o="' + onglet + '"]');
+    sec.innerHTML = '';
+    for (const c of CHAMPS[onglet]) {
+      if (c.type === 'titre') { const h = document.createElement('h3'); h.textContent = c.titre; sec.appendChild(h); continue; }
+      const ligne = document.createElement('div'); ligne.className = 'champ';
+      const lab = document.createElement('label'); lab.textContent = c.titre;
+      if (c.aide) { const s = document.createElement('small'); s.textContent = c.aide; lab.appendChild(s); }
+      ligne.appendChild(lab);
+      let ent;
+      if (c.type === 'essai') {
+        ent = document.createElement('div'); ent.className = 'essai';
+        [['But', sonBut], ['Départ', () => sonDepart()], ['Podium', sonFanfare]].forEach(([n, f]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.addEventListener('click', () => { reveilAudio(); f(); }); ent.appendChild(b); });
+      } else if (c.type === 'pilote') {
+        const v = CONFIG.voitures[c.i];
+        ent = document.createElement('div'); ent.className = 'pilote';
+        const coul = document.createElement('input'); coul.type = 'color'; coul.value = v.couleur; coul.title = 'Couleur';
+        const nom = document.createElement('input'); nom.type = 'text'; nom.className = 'long'; nom.maxLength = 16; nom.value = v.nom; nom.placeholder = 'Voiture ' + (c.i + 1);
+        coul.addEventListener('input', () => { v.couleur = coul.value; sauver(); afficher(); });
+        nom.addEventListener('change', () => { v.nom = nom.value.trim() || 'Voiture ' + (c.i + 1); nom.value = v.nom; sauver(); afficher(); });
+        ent.append(coul, nom);
+      } else if (c.type === 'nom') {
+        const i = c.cle === 'equipe0' ? 0 : 1;
+        ent = document.createElement('input'); ent.type = 'text'; ent.className = 'long'; ent.maxLength = 16; ent.value = CONFIG.equipes[i];
+        ent.addEventListener('change', () => { CONFIG.equipes[i] = ent.value.trim() || ORIGINE.equipes[i]; ent.value = CONFIG.equipes[i]; sauver(); afficher(); });
+      } else if (c.type === 'oui') {
+        ent = document.createElement('input'); ent.type = 'checkbox'; ent.checked = !!CONFIG[c.cle];
+        ent.addEventListener('change', () => { CONFIG[c.cle] = ent.checked; sauver(); afficher(); });
+      } else if (c.type === 'duree') {
+        ent = document.createElement('input'); ent.type = 'text'; ent.value = mmss(CONFIG[c.cle]);
+        ent.addEventListener('input', () => { const n = lireDuree(ent.value); ent.classList.toggle('faux', !(n >= c.min && n <= c.max)); });
+        ent.addEventListener('change', () => { const n = lireDuree(ent.value); if (isFinite(n)) { CONFIG[c.cle] = borner(c, n); sauver(); } ent.classList.remove('faux'); ent.value = mmss(CONFIG[c.cle]); afficher(); });
+      } else {
+        ent = document.createElement('input'); ent.type = 'number'; ent.min = c.min; ent.max = c.max; ent.step = c.pas || 1; ent.value = CONFIG[c.cle];
+        ent.addEventListener('change', () => { const n = parseFloat(String(ent.value).replace(',', '.')); if (isFinite(n)) { CONFIG[c.cle] = borner(c, n); sauver(); } ent.value = CONFIG[c.cle]; afficher(); });
+      }
+      ent.id = 'r_' + c.cle; lab.htmlFor = ent.id;
+      ligne.appendChild(ent); sec.appendChild(ligne);
+    }
+  }
+}
+function montrerOnglet(o) {
+  document.querySelectorAll('#reglages .onglets button').forEach(b => b.classList.toggle('actif', b.dataset.o === o));
+  document.querySelectorAll('#reglages section').forEach(s => { s.hidden = s.dataset.o !== o; });
+}
+function ouvrirReglages() {
+  if (!reglable()) return;
+  if (!$('podium').hidden) retourMenu();
+  construireReglages(); montrerOnglet(mode === 'course' ? 'course' : 'foot');
+  $('reglages').hidden = false;
+}
+function fermerReglages() {
+  const actif = document.activeElement; if (actif && actif.blur) actif.blur();   // valide le champ en cours de saisie
+  $('reglages').hidden = true; afficher();
+}
+document.querySelectorAll('#reglages .onglets button').forEach(b => b.addEventListener('click', () => montrerOnglet(b.dataset.o)));
+$('rFermer').addEventListener('click', fermerReglages);
+$('rDefaut').addEventListener('click', () => {
+  if (!confirm('Remettre tous les réglages et tous les noms comme à l\u2019origine ?')) return;
+  const o = JSON.parse(JSON.stringify(ORIGINE));
+  CLES.forEach(k => { CONFIG[k] = o[k]; }); CONFIG.equipes = o.equipes; CONFIG.voitures = o.voitures;
+  sauver(); construireReglages(); afficher();
+});
+$('bReglages').addEventListener('click', e => { reveilAudio(); e.target.blur(); ouvrirReglages(); });
+
+// ------------------------------------------------------------------
+// PILOTES DE LA SESSION : un pseudo par voiture, sinon le nom de la voiture
+// ------------------------------------------------------------------
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const lireStock = (cle, defaut) => { try { return JSON.parse(localStorage.getItem(cle)) ?? defaut; } catch (e) { return defaut; } };
+const ecrireStock = (cle, v) => { try { localStorage.setItem(cle, JSON.stringify(v)); return true; } catch (e) { return false; } };
+let pseudos = lireStock('arene.pseudos', {});
+const nomPilote = v => pseudos[v.id] || v.nom;
+let absents = lireStock('arene.absents', []);            // voitures décochées dans le panneau Pilotes
+if (!Array.isArray(absents)) absents = [];
+const engagees = () => { const l = CONFIG.voitures.filter(v => !absents.includes(v.id)); return l.length ? l : CONFIG.voitures; };
+
+function ouvrirPilotes() {
+  if (!reglable() || mode !== 'course') return;
+  const l = $('listePilotes'); l.innerHTML = '';
+  CONFIG.voitures.forEach((v, i) => {
+    const d = document.createElement('div'); d.className = 'ligneP';
+    d.classList.toggle('absent', absents.includes(v.id));
+    d.innerHTML = '<input type="checkbox" title="En course"' + (absents.includes(v.id) ? '' : ' checked') + '><label for="ps' + v.id + '"><span class="pastille" style="background:' + v.couleur + '"></span>' + esc(v.nom) + '</label>';
+    const coche = d.querySelector('input');
+    coche.addEventListener('change', () => { absents = absents.filter(x => x !== v.id); if (!coche.checked) absents.push(v.id); d.classList.toggle('absent', !coche.checked); ecrireStock('arene.absents', absents); });
+    const e = document.createElement('input'); e.type = 'text'; e.id = 'ps' + v.id; e.maxLength = 16; e.autocomplete = 'off'; e.placeholder = 'Pseudo'; e.value = pseudos[v.id] || '';
+    e.addEventListener('input', () => { pseudos[v.id] = e.value.trim(); ecrireStock('arene.pseudos', pseudos); });
+    e.addEventListener('keydown', k => {                 // Entrée : pseudo suivant, puis fermeture après le dernier
+      if (k.key !== 'Enter') return;
+      k.preventDefault(); k.stopPropagation();
+      const s = CONFIG.voitures[i + 1]; if (s) $('ps' + s.id).focus(); else fermerPilotes();
+    });
+    d.appendChild(e); l.appendChild(d);
+  });
+  $('classements').hidden = true; $('pilotes').hidden = false; $('ps' + CONFIG.voitures[0].id).focus();
+}
+function fermerPilotes() { if (document.activeElement) document.activeElement.blur(); $('pilotes').hidden = true; afficher(); }
+function effacerPseudos() { pseudos = {}; ecrireStock('arene.pseudos', pseudos); }
+function nouveauxPilotes() { if (!reglable()) return; retourMenu(); effacerPseudos(); ouvrirPilotes(); }
+
+// ------------------------------------------------------------------
+// CLASSEMENTS : chaque course terminée est retenue par la page, sur ce PC et dans ce navigateur
+// Un résultat : t = date, p = pilote, m = meilleur tour (ms), v = 1 si victoire
+// ------------------------------------------------------------------
+let resultats = lireStock('arene.resultats', []);
+if (!Array.isArray(resultats)) resultats = [];
+let depuis = lireStock('arene.depuis', {});              // remises à zéro : date de départ de chaque période
+const PERIODES = { jour: "Aujourd'hui", semaine: 'Semaine', annee: 'Année', toujours: 'Toujours' };
+let periode = 'jour', tri = 'tour';
+
+function debutPeriode(p) {
+  if (p === 'toujours') return 0;
+  const d = new Date(); d.setHours(0, 0, 0, 0);
+  if (p === 'semaine') d.setDate(d.getDate() - (d.getDay() + 6) % 7);      // la semaine commence le lundi
+  if (p === 'annee') d.setMonth(0, 1);
+  return Math.max(d.getTime(), depuis[p] || 0);
+}
+const dansPeriode = p => { const t0 = debutPeriode(p); return resultats.filter(r => r.t >= t0); };
+const meilleurDe = p => dansPeriode(p).filter(r => r.m > 0).reduce((a, r) => (!a || r.m < a.m ? r : a), null);
+
+function enregistrerCourse(liste) {                      // renvoie le record battu, le plus important, ou ''
+  const best = liste.filter(v => v.meilleur).reduce((a, v) => (!a || v.meilleur < a.meilleur ? v : a), null);
+  const noms = { toujours: 'RECORD DE TOUJOURS', annee: 'RECORD DE L\u2019ANNÉE', semaine: 'RECORD DE LA SEMAINE', jour: 'RECORD DU JOUR' };
+  const battu = best && Object.keys(noms).find(p => { const m = meilleurDe(p); return !m || best.meilleur < m.m; });
+  const t = Date.now();
+  liste.forEach(v => resultats.push({ t, p: v.nom, m: Math.round(v.meilleur || 0), v: v.fini && v.place === 1 ? 1 : 0 }));
+  if (!ecrireStock('arene.resultats', resultats)) diag('classement non enregistré : mémoire du navigateur pleine ou bloquée');
+  envoyerEnLigne();
+  return battu ? noms[battu] + ' : ' + best.nom + ', ' + tour(best.meilleur) : '';
+}
+
+function majRecords() {
+  const noms = { jour: 'Record du jour', semaine: 'Record de la semaine', annee: 'Record de l\u2019année', toujours: 'Record de toujours' };
+  $('records').innerHTML = Object.keys(noms).map(p => { const r = meilleurDe(p); return '<div><small>' + noms[p] + '</small>' + (r ? tour(r.m) + ' · ' + esc(r.p) : '-') + '</div>'; }).join('');
+}
+
+function resumer(p) {                                    // une ligne par pilote : meilleur tour, courses, victoires
+  const par = new Map();
+  for (const r of dansPeriode(p)) {
+    const cle = r.p.toLowerCase(), e = par.get(cle) || { p: r.p, m: Infinity, n: 0, v: 0 };
+    e.p = r.p; e.n++; e.v += r.v; if (r.m > 0 && r.m < e.m) { e.m = r.m; e.t = r.t; }
+    par.set(cle, e);
+  }
+  return [...par.values()];
+}
+
+function afficherClassements() {
+  document.querySelectorAll('#periodes button').forEach(b => b.classList.toggle('actif', b.dataset.p === periode));
+  document.querySelectorAll('#tri button').forEach(b => b.classList.toggle('actif', b.dataset.t === tri));
+  $('cRaz').textContent = 'Remettre à zéro : ' + PERIODES[periode];
+  const l = resumer(periode).sort((a, b) => (tri === 'victoires' ? b.v - a.v : 0) || (a.m === b.m ? 0 : a.m - b.m)).slice(0, 50);
+  $('tableClass').innerHTML = !l.length ? '<div class="vide">Aucune course enregistrée</div>' :
+    '<table><thead><tr><th>Pos.</th><th>Pilote</th><th>Meilleur tour</th><th>Victoires</th><th>Courses</th><th>Date du record</th><th></th></tr></thead><tbody>' +
+    l.map((e, i) => '<tr' + (i ? '' : ' class="prem"') + '><td>' + (i + 1) + '</td><td>' + esc(e.p) + '</td><td>' + tour(e.m) + '</td><td>' + e.v + '</td><td>' + e.n + '</td><td>' + (e.t ? new Date(e.t).toLocaleDateString('fr-FR') : '-') + '</td><td><button class="retirer" data-p="' + esc(e.p) + '" title="Retirer ce pilote">×</button></td></tr>').join('') + '</tbody></table>';
+  majLigne();
+}
+function ouvrirClassements() {
+  if (!reglable() || mode !== 'course') return;
+  cacherCode(); $('zoneLigne').hidden = true; afficherClassements(); $('classements').hidden = false;
+}
+function fermerClassements() { if (document.activeElement) document.activeElement.blur(); $('classements').hidden = true; afficher(); }
+function cacherCode() { $('zoneCode').hidden = true; $('code').value = ''; $('codeMsg').textContent = ''; }
+
+document.querySelectorAll('#periodes button').forEach(b => b.addEventListener('click', () => { periode = b.dataset.p; cacherCode(); afficherClassements(); }));
+document.querySelectorAll('#tri button').forEach(b => b.addEventListener('click', () => { tri = b.dataset.t; afficherClassements(); }));
+let aRetirer = null;                                     // pilote à retirer, ou null pour une remise à zéro
+$('tableClass').addEventListener('click', e => {
+  const b = e.target.closest('.retirer'); if (!b) return;
+  cacherCode(); $('zoneLigne').hidden = true; aRetirer = b.dataset.p;
+  $('codeTexte').textContent = 'Retire « ' + aRetirer + ' » de tous les classements, définitivement.';
+  $('zoneCode').hidden = false; $('code').focus();
+});
+$('cRaz').addEventListener('click', () => {
+  cacherCode(); aRetirer = null; $('zoneLigne').hidden = true;
+  $('codeTexte').textContent = periode === 'toujours' ? 'Efface TOUTES les courses, définitivement.' : 'Repart de zéro pour « ' + PERIODES[periode] + ' ». Les autres classements sont gardés.';
+  $('zoneCode').hidden = false; $('code').focus();
+});
+$('codeAnnuler').addEventListener('click', cacherCode);
+$('zoneCode').addEventListener('submit', e => {
+  e.preventDefault();
+  if ($('code').value !== CONFIG.codeAdmin) { $('codeMsg').textContent = 'Code faux'; $('code').value = ''; $('code').focus(); return; }
+  if (aRetirer) {
+    const c = aRetirer.toLowerCase(), partis = resultats.filter(x => x.p.toLowerCase() === c);
+    lien.retires.push(...partis.map(idResultat)); resultats = resultats.filter(x => !partis.includes(x)); ecrireStock('arene.resultats', resultats);
+  } else if (periode === 'toujours') { lien.efface = Date.now(); lien.retires = []; connus = null; resultats = []; depuis = {}; ecrireStock('arene.resultats', resultats); }
+  else depuis[periode] = Date.now();
+  ecrireStock('arene.depuis', depuis); garderLien(); envoyerEnLigne();
+  cacherCode(); afficherClassements(); afficher();
+});
+$('cFermer').addEventListener('click', fermerClassements);
+$('nFermer').addEventListener('click', fermerPilotes);
+$('nEffacer').addEventListener('click', () => { effacerPseudos(); ouvrirPilotes(); });
+$('bPilotes').addEventListener('click', e => { reveilAudio(); e.target.blur(); if ($('podium').hidden) ouvrirPilotes(); });
+$('bClassements').addEventListener('click', e => { reveilAudio(); e.target.blur(); ouvrirClassements(); });
+$('pMenu').addEventListener('click', e => { e.target.blur(); retourMenu(); });
+$('pNouveaux').addEventListener('click', e => { e.target.blur(); nouveauxPilotes(); });
+$('pClass').addEventListener('click', e => { e.target.blur(); ouvrirClassements(); });
+
+// ------------------------------------------------------------------
+// RAPPEL DE CHARGE : simple minuterie, elle ne mesure pas les batteries
+// L'heure de fin est retenue : le décompte survit à un rechargement ou à une fermeture de la page
+// ------------------------------------------------------------------
+const CHARGES_MAX = 12;
+let charges = lireStock('arene.charges', null);          // liste de { id, nom, debut, fin } en heure réelle
+if (!Array.isArray(charges)) { const c = lireStock('arene.charge', null); charges = c ? [{ id: 1, nom: 'Charge 1', debut: c.debut, fin: c.fin }] : []; }
+charges = charges.filter(c => c && c.id > 0 && c.fin > c.debut);
+let chargeConfirme = {}, chargeBip = 0;
+const hmm = ms => { const m = Math.max(0, Math.ceil(ms / 60000)); return Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0'); };
+const chargeFinie = c => Date.now() >= c.fin;
+function sauverCharges() { ecrireStock('arene.charges', charges); }
+
+function lancerCharge() {
+  if (charges.length >= CHARGES_MAX) return;
+  let id = 1; while (charges.some(c => c.id === id)) id++;                // premier numéro libre
+  const t = Date.now();
+  charges.push({ id, nom: 'Charge ' + id, debut: t, fin: t + CONFIG.dureeCharge * 60000 });
+  sauverCharges(); listerCharges();
+}
+function retirerCharges(ids) { charges = charges.filter(c => !ids.includes(c.id)); ids.forEach(i => delete chargeConfirme[i]); chargeBip = 0; sauverCharges(); listerCharges(); }
+function clicArret(c) {                                  // finie : un clic. En cours : un deuxième clic dans les 3 secondes
+  if (chargeFinie(c) || Date.now() < (chargeConfirme[c.id] || 0)) retirerCharges([c.id]);
+  else { chargeConfirme[c.id] = Date.now() + 3000; majCharge(); }
+}
+function listerCharges() {
+  const l = $('listeCharges'); l.innerHTML = '';
+  if (!charges.length) l.innerHTML = '<div class="vide">Aucune charge en cours</div>';
+  charges.forEach(c => {
+    const d = document.createElement('div'); d.className = 'uneCharge'; d.dataset.id = c.id;
+    d.innerHTML = '<span class="pile"><i></i></span><input maxlength="18" autocomplete="off"><span class="reste"></span><button></button>';
+    const e = d.querySelector('input'); e.value = c.nom;
+    e.addEventListener('input', () => { c.nom = e.value.trim() || 'Charge ' + c.id; sauverCharges(); });
+    e.addEventListener('blur', () => { e.value = c.nom; });
+    d.querySelector('button').addEventListener('click', b => { b.currentTarget.blur(); clicArret(c); });
+    l.appendChild(d);
+  });
+  $('chNouvelle').disabled = charges.length >= CHARGES_MAX;
+  majCharge();
+}
+function majCharge() {
+  const t = Date.now(), finies = charges.filter(chargeFinie), enCours = charges.filter(c => !chargeFinie(c)).sort((a, b) => a.fin - b.fin), b = $('bPile');
+  const pct = c => Math.min(100, 100 * (t - c.debut) / (c.fin - c.debut)) + '%';
+  b.classList.toggle('fini', finies.length > 0); b.classList.toggle('charge', !finies.length && enCours.length > 0);
+  $('pileTexte').textContent = finies.length ? (finies.length > 1 ? finies.length + ' finies' : 'Fini') : enCours.length ? hmm(enCours[0].fin - t) + (enCours.length > 1 ? ' (' + enCours.length + ')' : '') : 'Charge';
+  b.querySelector('i').style.width = finies.length ? '100%' : enCours.length ? pct(enCours[0]) : '0';
+  $('alertePile').hidden = !finies.length;
+  if (finies.length) $('alerteTexte').textContent = finies.length > 2 ? finies.length + ' charges' : finies.map(c => c.nom).join(' et ');
+  if (!$('charges').hidden) document.querySelectorAll('.uneCharge').forEach(d => {
+    const c = charges.find(x => x.id === +d.dataset.id); if (!c) return;
+    const f = chargeFinie(c), conf = !f && t < (chargeConfirme[c.id] || 0), a = d.querySelector('button');
+    d.classList.toggle('fini', f); d.querySelector('i').style.width = pct(c);
+    d.querySelector('.reste').textContent = f ? 'Fini' : hmm(c.fin - t);
+    a.textContent = f ? 'Retirer' : conf ? 'Sûr ?' : 'Arrêter'; a.classList.toggle('confirme', conf);
+  });
+  if (finies.length && t >= chargeBip && etat !== 'decompte') { chargeBip = t + 30000; bip(1200, 0.12); setTimeout(() => bip(1600, 0.18), 180); }
+}
+$('bPile').addEventListener('click', e => { reveilAudio(); e.currentTarget.blur(); $('charges').hidden = !$('charges').hidden; listerCharges(); });
+$('chNouvelle').addEventListener('click', e => { e.currentTarget.blur(); lancerCharge(); });
+$('chFermer').addEventListener('click', e => { e.currentTarget.blur(); $('charges').hidden = true; });
+$('alertePile').addEventListener('click', e => { reveilAudio(); e.currentTarget.blur(); retirerCharges(charges.filter(chargeFinie).map(c => c.id)); });
+
+// ------------------------------------------------------------------
+// SAUVEGARDE DES CLASSEMENTS dans un fichier
+// ------------------------------------------------------------------
+$('cSauver').addEventListener('click', e => {
+  e.currentTarget.blur();
+  const d = new Date(), a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ arene: 1, resultats })], { type: 'application/json' }));
+  a.download = 'classements-arene-' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + '.json';
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+});
+$('cReprendre').addEventListener('click', e => { e.currentTarget.blur(); $('cFichier').value = ''; $('cFichier').click(); });
+$('cFichier').addEventListener('change', async () => {
+  const f = $('cFichier').files[0]; if (!f) return;
+  let lus = null;
+  try { lus = JSON.parse(await f.text()).resultats; } catch (e) {}
+  if (!Array.isArray(lus)) { alerteClassement('Ce fichier n\u2019est pas une sauvegarde de classements.'); return; }
+  const cle = r => r.t + '|' + r.p + '|' + r.m, connus = new Set(resultats.map(cle));
+  const neufs = lus.filter(r => r && r.t > 0 && r.m >= 0 && typeof r.p === 'string' && !connus.has(cle(r)) && !(lien.actif && r.t < lien.efface)).map(r => ({ t: r.t, p: r.p.slice(0, 16), m: r.m, v: r.v ? 1 : 0 }));
+  resultats = resultats.concat(neufs).sort((a, b) => a.t - b.t);
+  ecrireStock('arene.resultats', resultats);
+  envoyerEnLigne(); afficherClassements(); afficher(); alerteClassement(neufs.length + ' résultat' + (neufs.length > 1 ? 's ajoutés' : ' ajouté') + '. Rien n\u2019a été effacé.');
+});
+function alerteClassement(t) { const d = document.createElement('div'); d.style.cssText = 'padding:.6em 0;color:#ffd54a'; d.textContent = t; $('tableClass').prepend(d); }
+
+// ------------------------------------------------------------------
+// CLASSEMENT EN LIGNE : facultatif. Sans Internet, tout continue sur ce PC et part dès que la connexion revient.
+// Seul le compte administrateur peut écrire (règles Firestore). Le public ne lit que le résumé arene_rc/classement.
+//   arene_jours/AAAA-MM-JJ : tous les résultats du jour    arene_rc/config : remises à zéro    arene_rc/classement : résumé public
+// ------------------------------------------------------------------
+const EN_LIGNE = {
+  admin: 'cyberfunwar@gmail.com',
+  page: 'https://cyberfunwar.github.io/MENU/arene-classement.html',
+  sdk: 'https://www.gstatic.com/firebasejs/10.12.5/',
+  config: { apiKey: 'AIzaSyB5XC4hRui4JYuQY2jqTG_Sgmlu7y1MRh0', authDomain: 'escape-saint-tropez.firebaseapp.com', projectId: 'escape-saint-tropez', appId: '1:976273690468:web:bf14f308033851746bf471' }
+};
+const lien = Object.assign({ actif: false, retires: [], efface: 0 }, lireStock('arene.enligne', {}));
+function garderLien() { ecrireStock('arene.enligne', lien); }
+let fb = null, enCours = false, aRefaire = false, lignEtat = lien.actif ? 'attente' : 'non', connus = null;     // connus : résultats déjà en ligne, null tant qu'on ne les a pas lus
+const idResultat = r => { let h = 5381; for (const c of r.p + '|' + r.m) h = (h * 33 ^ c.codePointAt(0)) >>> 0; return r.t.toString(36) + '_' + h.toString(36); };
+const jourDe = t => new Date(t).toISOString().slice(0, 10);
+const limite = (p, ms) => Promise.race([p, new Promise((_, non) => setTimeout(() => non(new Error('délai dépassé')), ms))]);
+
+async function chargerFirebase() {
+  if (fb) return fb;
+  const [a, f, u] = await Promise.all(['app', 'firestore', 'auth'].map(m => import(EN_LIGNE.sdk + 'firebase-' + m + '.js')));
+  const app = a.initializeApp(EN_LIGNE.config, 'arene');
+  return fb = { f, u, db: f.getFirestore(app), auth: u.getAuth(app) };
+}
+async function lireEnLigne({ f, db }) {                  // réunit ce PC et la base : rien n'est perdu d'un côté ni de l'autre
+  const [cs, js] = await Promise.all([f.getDoc(f.doc(db, 'arene_rc', 'config')), f.getDocs(f.collection(db, 'arene_jours'))]);
+  const c = cs.exists() ? cs.data() : {}, distants = {};
+  js.forEach(d => Object.assign(distants, d.data().r || {}));
+  if (lien.efface > (c.efface || 0)) {                   // remise à zéro « Toujours » faite ici : on vide aussi la base
+    await Promise.all(js.docs.map(d => f.deleteDoc(d.ref)));
+    Object.keys(distants).forEach(k => delete distants[k]);
+  }
+  lien.efface = Math.max(lien.efface, c.efface || 0);
+  for (const p of ['jour', 'semaine', 'annee']) depuis[p] = Math.max(depuis[p] || 0, (c.depuis || {})[p] || 0);
+  const retires = new Set([...lien.retires, ...Object.keys(distants).filter(k => distants[k].x)]);
+  resultats = resultats.filter(r => r.t >= lien.efface && !retires.has(idResultat(r)));
+  const ici = new Set(resultats.map(idResultat));
+  for (const [k, r] of Object.entries(distants))
+    if (!ici.has(k) && !retires.has(k) && r.t >= lien.efface && r.m >= 0 && typeof r.p === 'string') resultats.push({ t: r.t, p: r.p.slice(0, 16), m: r.m, v: r.v ? 1 : 0 });
+  resultats.sort((a, b) => a.t - b.t);
+  connus = new Set(Object.keys(distants).filter(k => !distants[k].x));
+  ecrireStock('arene.resultats', resultats); ecrireStock('arene.depuis', depuis); garderLien();
+}
+function resumePublic() {
+  const periodes = {};
+  for (const p of Object.keys(PERIODES)) {
+    const l = resumer(p).map(e => ({ p: e.p, m: e.m < Infinity ? e.m : 0, v: e.v, n: e.n, t: e.t || 0 }));
+    const parTour = l.filter(e => e.m).sort((a, b) => a.m - b.m).slice(0, 50), parVictoire = l.filter(e => e.v).sort((a, b) => b.v - a.v).slice(0, 50);
+    periodes[p] = [...new Set([...parTour, ...parVictoire])];
+  }
+  return { maj: Date.now(), periodes };
+}
+async function ecrireEnLigne({ f, db }) {
+  const jours = {}, partis = lien.retires.slice(), neufs = resultats.filter(r => !connus.has(idResultat(r)));
+  const poser = (k, t, v) => { (jours[jourDe(t)] = jours[jourDe(t)] || {})[k] = v; };
+  neufs.forEach(r => poser(idResultat(r), r.t, { t: r.t, p: r.p, m: r.m, v: r.v }));
+  partis.forEach(k => { const t = parseInt(k.split('_')[0], 36); poser(k, t, { x: true, t: 0, p: '', m: 0, v: 0 }); });      // le pseudo retiré disparaît aussi de la base
+  await Promise.all([
+    ...Object.entries(jours).map(([j, r]) => f.setDoc(f.doc(db, 'arene_jours', j), { r }, { merge: true })),
+    f.setDoc(f.doc(db, 'arene_rc', 'config'), { efface: lien.efface, depuis }, { merge: true }),
+    f.setDoc(f.doc(db, 'arene_rc', 'classement'), resumePublic())
+  ]);
+  neufs.forEach(r => connus.add(idResultat(r))); partis.forEach(k => connus.delete(k));
+  lien.retires = lien.retires.filter(k => !partis.includes(k)); garderLien();
+}
+async function envoyerEnLigne(relire) {
+  if (!lien.actif) return;
+  if (enCours) { aRefaire = true; return; }
+  enCours = true; aRefaire = false;
+  try {
+    const b = await limite(chargerFirebase(), 20000);
+    await limite(b.auth.authStateReady(), 20000);
+    if (!b.auth.currentUser) { lien.actif = false; garderLien(); lignEtat = 'non'; diag('classement en ligne : reconnecte-toi'); }
+    else {
+      if (relire || !connus) { await limite(lireEnLigne(b), 25000); afficher(); if (!$('classements').hidden) afficherClassements(); }
+      await limite(ecrireEnLigne(b), 25000); lignEtat = 'ok';
+    }
+  } catch (e) {
+    console.warn('Classement en ligne :', e); connus = null; aRefaire = true;
+    lignEtat = e && e.code === 'permission-denied' ? 'refus' : 'attente';
+  }
+  enCours = false; majLigne();
+}
+setInterval(() => { if (aRefaire && etat !== 'decompte') envoyerEnLigne(); }, 60000);
+window.addEventListener('online', () => envoyerEnLigne());
+function majLigne() {
+  const b = $('cLigne');
+  b.textContent = { non: 'Mettre en ligne', ok: 'En ligne', attente: 'En attente d\u2019Internet', refus: 'Règles à publier' }[lignEtat];
+  b.className = lignEtat === 'ok' ? 'ok' : lignEtat === 'non' ? '' : 'attente';
+  $('ligneMdp').hidden = $('ligneOk').hidden = lien.actif; $('ligneStop').hidden = !lien.actif;
+  if (lien.actif) $('ligneTexte').innerHTML = (lignEtat === 'refus' ? 'Firebase refuse l\u2019accès : les règles de l\u2019arène ne sont pas encore publiées.' : lignEtat === 'attente' ? 'Pas de connexion pour l\u2019instant. Tout est gardé ici et partira tout seul.' : 'Classement public :') + ' <a href="' + EN_LIGNE.page + '" target="_blank" rel="noopener">' + EN_LIGNE.page.replace('https://', '') + '</a>';
+  else $('ligneTexte').textContent = 'Compte ' + EN_LIGNE.admin;
+}
+$('cLigne').addEventListener('click', e => { e.currentTarget.blur(); cacherCode(); $('ligneMsg').textContent = ''; majLigne(); $('zoneLigne').hidden = !$('zoneLigne').hidden; if (!$('zoneLigne').hidden && !lien.actif) $('ligneMdp').focus(); });
+$('ligneFermer').addEventListener('click', () => { $('zoneLigne').hidden = true; });
+$('ligneStop').addEventListener('click', async () => { lien.actif = false; garderLien(); lignEtat = 'non'; majLigne(); try { const b = await chargerFirebase(); await b.u.signOut(b.auth); } catch (e) {} });
+$('zoneLigne').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (lien.actif || !$('ligneMdp').value) return;
+  $('ligneMsg').textContent = 'Connexion...';
+  try {
+    const b = await limite(chargerFirebase(), 20000);
+    await limite(b.u.signInWithEmailAndPassword(b.auth, EN_LIGNE.admin, $('ligneMdp').value), 20000);
+    $('ligneMdp').value = ''; $('ligneMsg').textContent = '';
+    lien.actif = true; garderLien(); lignEtat = 'attente'; majLigne();
+    await envoyerEnLigne(true);
+  } catch (x) {
+    const c = String(x && x.code);
+    $('ligneMsg').textContent = /password|credential|user-not-found/.test(c) ? 'Mot de passe refusé' : /too-many/.test(c) ? 'Trop d\u2019essais, attends quelques minutes' : 'Pas de connexion à Firebase';
+  }
+});
+
+// ------------------------------------------------------------------
+// MODULE DÉBRANCHÉ : prévient si un module utile au mode en cours ne répond plus
+// ------------------------------------------------------------------
+let alerteAvant = '';
+function surveillerModules() {
+  const t = maintenant(), noms = { CAGE1: 'CAGE 1', CAGE2: 'CAGE 2', LIGNE: 'LIGNE' };
+  const perdus = (mode === 'foot' ? ['CAGE1', 'CAGE2'] : ['LIGNE']).filter(r => modules[r] && t - modules[r] >= 8000);
+  const texte = !perdus.length ? '' : perdus.map(r => noms[r]).join(' et ') + (perdus.length > 1 ? ' ne répondent plus' : ' ne répond plus') + (mode === 'foot' ? ' : buts non comptés' : ' : tours non comptés');
+  if (texte !== alerteAvant) {
+    alerteAvant = texte; $('amTexte').textContent = texte; $('alerteModule').hidden = !texte; $('alerteModule').dataset.perdus = perdus.join(' ');
+    if (texte) { bip(220, 0.4); setTimeout(() => bip(220, 0.4), 550); diag(texte); }
+  }
+}
+$('alerteModule').addEventListener('click', e => { e.currentTarget.blur(); e.currentTarget.dataset.perdus.split(' ').forEach(r => delete modules[r]); surveillerModules(); });
+
+// ------------------------------------------------------------------
+// VOITURE PERDUE : engagée, pas arrivée, et plus aucun passage sous le portique
+// ------------------------------------------------------------------
+function surveillerVoitures(t) {
+  if (!CONFIG.alerteVoiture) return;
+  let change = false, nouvelle = false;
+  for (const v of voitures) {                              // sur un long circuit, on attend au moins deux de ses meilleurs tours
+    const p = !v.fini && t - v.vue > Math.max(CONFIG.alerteVoiture * 1000, 2 * (v.meilleur || 0));
+    if (p !== !!v.perdue) { v.perdue = p; change = true; if (p) nouvelle = true; }
+  }
+  if (nouvelle) { bip(280, 0.15); setTimeout(() => bip(280, 0.15), 250); }
+  if (change) afficher();
+  const l = voitures.filter(v => v.perdue);
+  if (l.length) $('etat').textContent = (l.length > 2 ? l.length + ' voitures plus vues' : l.map(v => v.nom).join(' et ') + (l.length > 1 ? ' plus vues' : ' : plus vue depuis ' + Math.floor((t - l[0].vue) / 1000) + ' s')) + (finDelai ? ' · fin dans ' + mmss((finDelai - t) / 1000) : '');
+}
+
+// ------------------------------------------------------------------
+// PARTIE INTERROMPUE : la partie en cours est retenue chaque seconde. Si la page se ferme
+// ou si le PC redémarre, on propose de la reprendre, en pause, là où elle en était.
+// ------------------------------------------------------------------
+let gardeLe = 0;
+function garderPartie() {
+  if (etat !== 'jeu' && etat !== 'pause') return;
+  const t = maintenant(); if (t - gardeLe < 1000) return;
+  gardeLe = t;
+  const ref = etat === 'pause' ? debutPause : t, age = x => ref - x;       // des durées, pas des instants : l'horloge repart à zéro à l'ouverture
+  ecrireStock('arene.partie', { quand: Date.now(), mode, verrou, score, or: butEnOrEnCours, ageOr: age(debutOr), age: age(debut), toursPartie, dureePartie, arrives, recordJour, dernierTourDit,
+    resteDelai: finDelai ? finDelai - ref : null,
+    voitures: voitures.map(v => ({ ...v, dernierT: age(v.dernierT), vue: age(v.vue), histo: (v.histo || []).map(h => ({ ...h, dernierT: age(h.dernierT) })) })) });
+}
+function oublierPartie() { try { localStorage.removeItem('arene.partie'); } catch (e) {} }
+function reprendrePartie() {
+  const p = lireStock('arene.partie', null), t = maintenant();
+  $('reprise').hidden = true;
+  if (!p) return;
+  partie++; mode = p.mode; verrou = !!p.verrou; score = p.score; butEnOrEnCours = p.or; debutOr = t - p.ageOr; debut = t - p.age;
+  toursPartie = p.toursPartie; dureePartie = p.dureePartie; arrives = p.arrives; recordJour = p.recordJour; dernierTourDit = p.dernierTourDit;
+  finDelai = p.resteDelai === null ? 0 : t + p.resteDelai; blocageJusqua = 0; flashJusqua = {}; dernierTic = 0;
+  voitures = p.voitures.map(v => ({ ...v, dernierT: t - v.dernierT, vue: t - v.vue, histo: v.histo.map(h => ({ ...h, dernierT: t - h.dernierT })) }));
+  etat = 'pause'; debutPause = t; gardeLe = 0;
+  envoyer('FX PAUSE'); bandeau('PAUSE'); afficher();
+}
+function abandonnerPartie() { $('reprise').hidden = true; oublierPartie(); afficher(); }
+function proposerReprise() {
+  const p = lireStock('arene.partie', null);
+  if (!p || !Array.isArray(p.score) || !Array.isArray(p.voitures) || !(Date.now() - p.quand < 3 * 3600000)) { oublierPartie(); return; }
+  const tete = p.voitures.slice().sort((a, b) => b.tours - a.tours)[0];
+  $('repTexte').textContent = p.mode === 'foot' ? 'Foot : ' + CONFIG.equipes[0] + ' ' + p.score[0] + ' - ' + p.score[1] + ' ' + CONFIG.equipes[1] + (p.or ? ', but en or' : ', reste ' + mmss(p.dureePartie - p.age / 1000))
+    : 'Course : ' + mmss(p.age / 1000) + ' de course' + (tete && tete.tours ? ', ' + tete.nom + ' en tête avec ' + tete.tours + ' tour' + (tete.tours > 1 ? 's' : '') + ' sur ' + p.toursPartie : '');
+  $('reprise').hidden = false;
+}
+$('repOui').addEventListener('click', e => { e.currentTarget.blur(); reprendrePartie(); });
+$('repNon').addEventListener('click', e => { e.currentTarget.blur(); abandonnerPartie(); });
+
+// ------------------------------------------------------------------
+// ÉCRAN : pas de mise en veille tant que la page est affichée
+// ------------------------------------------------------------------
+let eveil = null;
+async function garderEveil() {
+  if (!('wakeLock' in navigator) || eveil || document.hidden) return;
+  try { eveil = await navigator.wakeLock.request('screen'); eveil.addEventListener('release', () => { eveil = null; }); } catch (e) { eveil = null; }
+}
+document.addEventListener('visibilitychange', garderEveil);
+document.addEventListener('pointerdown', garderEveil);
+document.addEventListener('keydown', garderEveil);
+garderEveil();
+
+// ------------------------------------------------------------------
+// ÉCRAN D'ACCUEIL (mode course) : le classement en grand quand personne ne touche à rien
+// ------------------------------------------------------------------
+let activite = maintenant(), accueilPage = '';
+function signalerActivite() { activite = maintenant(); if (!$('accueil').hidden) $('accueil').hidden = true; }
+let souris = '';
+document.addEventListener('pointermove', e => { const p = e.screenX + ',' + e.screenY; if (p !== souris) { souris = p; signalerActivite(); } });
+document.addEventListener('pointerdown', signalerActivite, true);
+document.addEventListener('keydown', signalerActivite, true);
+const panneauOuvert = () => ['reglages', 'pilotes', 'classements', 'charges', 'reprise'].some(i => !$(i).hidden);
+function majAccueil() {
+  const t = maintenant();
+  if (etat !== 'attente') { activite = t; $('accueil').hidden = true; return; }
+  if (panneauOuvert() || mode !== 'course' || !CONFIG.delaiAccueil) { $('accueil').hidden = true; return; }
+  if (t - activite < CONFIG.delaiAccueil * 1000) return;
+  $('aInvite').textContent = verrou ? 'PATIENTEZ...' : 'APPUYEZ SUR PRÊT';
+  const vues = ['jour', 'semaine', 'annee', 'toujours'].filter(p => dansPeriode(p).length);
+  const p = vues.length ? vues[Math.floor(t / 8000) % vues.length] : 'vide', page = p + resultats.length;
+  if ($('accueil').hidden || page !== accueilPage) {
+    accueilPage = page;
+    $('aMarque').textContent = CONFIG.nomAccueil;
+    $('aTitre').textContent = p === 'vide' ? '' : { jour: 'Meilleurs tours du jour', semaine: 'Meilleurs tours de la semaine', annee: 'Meilleurs tours de l\u2019année', toujours: 'Meilleurs tours de toujours' }[p];
+    $('aCorps').innerHTML = p === 'vide' ? '<div class="defi">Qui posera le premier temps ?</div>' :
+      '<table>' + resumer(p).filter(e => e.m < Infinity).sort((a, b) => a.m - b.m).slice(0, 5).map((e, i) => '<tr><td>' + (i + 1) + '</td><td>' + esc(e.p) + '</td><td>' + tour(e.m) + '</td></tr>').join('') + '</table>';
+    $('accueil').hidden = false;
+  }
+}
+
+// ------------------------------------------------------------------
+// AFFICHAGE ET HORLOGE
+// ------------------------------------------------------------------
+const mmss = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const tour = ms => !(ms > 0 && ms < Infinity) ? '-' : (ms / 1000).toFixed(2) + ' s';
+
+// Réglage de l'animateur, en haut de l'écran : la durée du match en mode foot, le nombre de tours en mode course.
+// Il se change entre deux parties, jamais pendant, et la page le retient d'une séance à l'autre.
+const TOURS_MIN = 1, TOURS_MAX = 99, DUREE_MIN = 30, DUREE_MAX = 1800, DUREE_PAS = 30;
+const reglable = () => etat === 'attente' || etat === 'fini';
+
+function changerReglage(sens) {
+  if (!reglable()) return;
+  if (mode === 'course') {
+    const n = Math.min(TOURS_MAX, Math.max(TOURS_MIN, CONFIG.toursCourse + sens));
+    if (n === CONFIG.toursCourse) return;
+    CONFIG.toursCourse = n; sauver();
+  } else {                                                // par pas de 30 secondes, de 0:30 à 30:00
+    const d = CONFIG.dureeMatch, vise = sens > 0 ? Math.floor(d / DUREE_PAS) * DUREE_PAS + DUREE_PAS : Math.ceil(d / DUREE_PAS) * DUREE_PAS - DUREE_PAS;
+    const n = Math.min(DUREE_MAX, Math.max(DUREE_MIN, vise));
+    if (n === d) return;
+    CONFIG.dureeMatch = n; sauver();
+  }
+  bip(sens > 0 ? 700 : 500, 0.06);
+  afficher();
+}
+
+function majReglage() {
+  const course = mode === 'course';
+  $('reglageNom').textContent = course ? 'Tours' : 'Durée';
+  $('reglageVal').textContent = course ? CONFIG.toursCourse : mmss(CONFIG.dureeMatch);
+  $('bMoins').disabled = !reglable() || (course ? CONFIG.toursCourse <= TOURS_MIN : CONFIG.dureeMatch <= DUREE_MIN);
+  $('bPlus').disabled = !reglable() || (course ? CONFIG.toursCourse >= TOURS_MAX : CONFIG.dureeMatch >= DUREE_MAX);
+}
+
+function afficher() {
+  $('mode').textContent = mode === 'foot' ? 'FOOT' : 'COURSE';
+  $('bPause').textContent = etat === 'pause' ? 'Reprendre' : 'Pause';
+  $('bVerrou').textContent = verrou ? 'Déverrouiller' : 'Verrouiller';
+  $('bVerrou').className = verrou ? 'actif' : '';
+  majReglage();
+  $('bReglages').disabled = $('bPilotes').disabled = $('bClassements').disabled = !reglable();
+  $('bPilotes').hidden = $('bClassements').hidden = mode !== 'course';
+  const accueil = etat === 'attente' && !voitures.length;       // au menu, les records prennent la place du chrono
+  $('chronoCourse').hidden = accueil; $('records').hidden = !accueil;
+  if (mode === 'course' && accueil) majRecords();
+  $('foot').hidden = mode !== 'foot';
+  $('course').hidden = mode !== 'course';
+  $('nomA').textContent = CONFIG.equipes[0]; $('nomB').textContent = CONFIG.equipes[1];
+  for (const id of ['nomA', 'nomB']) {             // un nom d'équipe trop long est réduit pour tenir sur une ligne
+    const el = $(id); el.style.fontSize = '';
+    if (el.clientWidth && el.scrollWidth > el.clientWidth) el.style.fontSize = (parseFloat(getComputedStyle(el).fontSize) * el.clientWidth / el.scrollWidth * 0.97) + 'px';
+  }
+  $('foot').classList.toggle('corrigeable', corrigeable());
+  $('scoreA').textContent = score[0]; $('scoreB').textContent = score[1];
+  if (mode === 'course') {
+    const liste = voitures.length ? classer() : engagees().map(v => ({ ...v, nom: nomPilote(v), tours: 0, dernier: null, meilleur: null }));
+    $('course').style.setProperty('--n', liste.length);
+    const medailles = ['🏆', '🥈', '🥉'];
+    const t = maintenant();
+    $('classement').innerHTML = liste.map((v, i) =>
+      '<tr class="' + (v.fini ? 'arrive ' : '') + (flashJusqua[v.id] > t ? 'tourFlash' : '') + '"><td>' + (v.fini && medailles[v.place - 1] ? medailles[v.place - 1] : i + 1) +
+      '</td><td><span class="pastille" style="background:' + v.couleur + '"></span>' + esc(v.nom) +
+      (v.perdue ? '<em class="perdue">plus vue</em>' : '') + '</td><td>' + v.tours + ' / ' + (voitures.length ? toursPartie : CONFIG.toursCourse) + (v.fini ? ' 🏁' : '') + (corrigeable() ? '<span class="corr" data-voiture="' + v.id + '"><button data-d="-1" title="Retirer un tour">−</button><button data-d="1" title="Ajouter un tour">+</button></span>' : '') + '</td><td>' + tour(v.dernier) + '</td><td>' + tour(v.meilleur) + '</td></tr>').join('');
+  }
+}
+
+function horloge() {
+  majEssais(); $('retourMenu').style.visibility = etat === 'attente' ? '' : 'hidden';
+  const t = maintenant();
+  afficherModules();
+  majReglage();
+  if (etat === 'attente') {
+    $('etat').textContent = !audio || audio.state !== 'running' ? 'Clique une fois dans la page pour activer le son' : verrou ? 'Bouton public verrouillé (V pour déverrouiller, Entrée pour lancer)' : 'Appuyez sur PRÊT pour lancer';
+    $('chronoFoot').textContent = mmss(CONFIG.dureeMatch); $('chronoCourse').textContent = '0:00';
+    const invite = verrou ? 'PATIENTEZ...' : 'APPUYEZ SUR PRÊT', b = $('bandeau').textContent;
+    if ((!b || b === 'APPUYEZ SUR PRÊT' || b === 'PATIENTEZ...') && b !== invite) bandeau(invite);
+  } else if (etat === 'decompte') {
+    $('etat').textContent = 'Départ imminent';
+  } else if (etat === 'jeu') {
+    const ecoule = (t - debut) / 1000;
+    if (mode === 'foot') {
+      if (butEnOrEnCours && score[0] !== score[1]) terminer();
+      else if (butEnOrEnCours) {
+        const r = CONFIG.butEnOrMax - (t - debutOr) / 1000;
+        $('etat').textContent = 'But en or' + (CONFIG.butEnOrMax ? ' : le prochain but gagne' : '');
+        $('chronoFoot').textContent = CONFIG.butEnOrMax ? mmss(r) : 'OR';
+        if (CONFIG.butEnOrMax) { tic(r); if (r <= 0) terminer(); }
+      }
+      else {
+        const reste = dureePartie - ecoule;
+        $('etat').textContent = 'Match en cours' + (CONFIG.butsVictoire ? ' · premier à ' + CONFIG.butsVictoire + (CONFIG.butsVictoire > 1 ? ' buts' : ' but') : ''); $('chronoFoot').textContent = mmss(reste); tic(reste);
+        if (CONFIG.butsVictoire && Math.max(...score) >= CONFIG.butsVictoire) terminer();
+        else if (reste <= 0) {
+          if (score[0] === score[1] && CONFIG.butEnOr) { butEnOrEnCours = true; debutOr = t; sonCloche(); bandeau('BUT EN OR', 2500); dire('Égalité. But en or.', 900); }
+          else terminer();
+        }
+      }
+    } else {
+      $('chronoCourse').textContent = mmss(Math.floor(ecoule));
+      if (finDelai) {
+        $('etat').textContent = 'Arrivée : encore ' + mmss((finDelai - t) / 1000) + ' pour finir'; tic((finDelai - t) / 1000);
+        if (t >= finDelai) terminer();
+      } else $('etat').textContent = 'Course en cours';
+      if (etat === 'jeu') surveillerVoitures(t);
+      if (etat === 'jeu' && ecoule >= CONFIG.dureeMaxCourse) terminer();
+    }
+  } else if (etat === 'pause') {
+    $('etat').textContent = 'En pause';
+  } else if (etat === 'fini') {
+    const reste = (finPause - t) / 1000;
+    if (reste > 0) $('etat').textContent = 'Prochaine partie possible dans ' + mmss(reste) + (verrou ? ' · bouton public verrouillé' : '');
+    else { etat = 'attente'; envoyer(verrou ? 'FX LOCK' : 'FX IDLE'); bandeau(''); afficher(); }
+    if (!$('podium').hidden) majSuite();
+  }
+}
+function afficherDiag() { if ((etat === 'attente' || etat === 'fini') && maintenant() < diagFin) $('etat').textContent = 'Test : ' + diagTexte; }
+setInterval(() => { horloge(); afficherDiag(); majCharge(); surveillerModules(); majAccueil(); garderPartie(); }, 100);
+
+// ------------------------------------------------------------------
+// CLAVIER DE TEST (remplace l'ESP32 tant que le matériel n'est pas là)
+// ------------------------------------------------------------------
+document.addEventListener('keydown', e => {
+  reveilAudio();
+  if (e.target.closest && e.target.closest('#charges') && e.target.tagName === 'INPUT') {      // on écrit le nom d'une charge
+    if (e.key === 'Enter' || e.key === 'Escape') e.target.blur();
+    return;
+  }
+  if (!$('reprise').hidden) { if (e.key === 'Enter') { e.preventDefault(); reprendrePartie(); } else if (e.key === 'Escape') abandonnerPartie(); return; }
+  if (!$('pilotes').hidden) { if (e.key === 'Escape') fermerPilotes(); return; }
+  if (!$('classements').hidden) {
+    if (e.key === 'Escape') fermerClassements();
+    else if (e.key === ' ' && $('zoneCode').hidden && $('zoneLigne').hidden) { e.preventDefault(); boutonPret(true); }
+    return;
+  }
+  if (!$('reglages').hidden) { if (e.key === 'Escape') fermerReglages(); return; }   // panneau ouvert : le clavier sert à écrire
+  const k = e.key.toLowerCase();
+  if (k === 'r') { ouvrirReglages(); return; }
+  if (k === 'n') { e.preventDefault(); if ($('podium').hidden) ouvrirPilotes(); else nouveauxPilotes(); return; }
+  if (k === 'c') { ouvrirClassements(); return; }
+  if (k === ' ') { e.preventDefault(); boutonPret(true); }
+  else if (k === 'enter') { e.preventDefault(); boutonPret(false); }
+  else if (k === 'v') basculerVerrou();
+  else if (k === 'a') but(1);
+  else if (k === 'b') but(2);
+  else if (k >= '1' && k <= '9') passage(parseInt(k, 10));
+  else if (k === 'arrowup' || e.code === 'NumpadAdd') { e.preventDefault(); changerReglage(1); }
+  else if (k === 'arrowdown' || e.code === 'NumpadSubtract') { e.preventDefault(); changerReglage(-1); }
+  else if (k === 'p') pauseReprise();
+  else if (k === 's' || k === 'escape') arreter();
+  else if (k === 'm') changerMode();
+  else if (k === 'f') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+});
+
+function changerMode() {
+  if (!reglable()) return;
+  mode = mode === 'foot' ? 'course' : 'foot'; etat = 'attente'; voitures = []; score = [0, 0]; cacherPodium(); bandeau(''); afficher();
+}
+// Téléphone et tablette : boutons d'essai, sans module branché
+if (matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches) document.body.classList.add('tactile');
+function majEssais() {
+  if (!document.body.classList.contains('tactile')) return;
+  const e = $('essaisJeu'), voulu = mode + (mode === 'course' ? engagees().map(v => v.id).join('') : '');
+  if (e.dataset.vu !== voulu) {
+    e.dataset.vu = voulu;
+    e.innerHTML = mode === 'foot' ? '<button data-but="2">But des Bleus</button><button data-but="1">But des Rouges</button>' : engagees().map(v => '<button data-v="' + v.id + '" aria-label="Passage voiture ' + v.id + '"><span class="pastille" style="background:' + v.couleur + ';margin:0"></span> ' + v.id + '</button>').join('');
+  }
+  document.querySelector('#essais [data-f=lancer]').disabled = etat === 'decompte' || corrigeable();
+  document.querySelector('#essais [data-f=mode]').disabled = !reglable();
+  document.querySelector('#essais [data-f=pause]').disabled = !corrigeable();
+  document.querySelector('#essais [data-f=pause]').textContent = etat === 'pause' ? 'Reprendre' : 'Pause';
+}
+$('essais').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  reveilAudio();
+  if (b.dataset.f === 'lancer') boutonPret(false);
+  else if (b.dataset.f === 'mode') changerMode();
+  else if (b.dataset.f === 'pause') pauseReprise();
+  else if (b.dataset.f === 'stop') arreter();
+  else if (b.dataset.but) but(+b.dataset.but);
+  else if (b.dataset.v) passage(+b.dataset.v);
+});
+if (/^https?:$/.test(location.protocol)) {
+  $('retourMenu').hidden = false;
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('arene-sw.js', { scope: './arene-rc.html' }).catch(() => {});       // la page s'ouvre ensuite sans Internet
+}
+$('bPause').addEventListener('click', () => { reveilAudio(); pauseReprise(); });
+$('bStop').addEventListener('click', () => { reveilAudio(); arreter(); });
+$('bVerrou').addEventListener('click', () => { reveilAudio(); basculerVerrou(); });
+$('bMoins').addEventListener('click', e => { reveilAudio(); changerReglage(-1); e.target.blur(); });
+$('bPlus').addEventListener('click', e => { reveilAudio(); changerReglage(1); e.target.blur(); });
+window.addEventListener('resize', () => { ajusterBandeau(); afficher(); });
+$('version').textContent = 'version ' + VERSION;
+
+afficher();
+proposerReprise();
+majLigne(); envoyerEnLigne(true);
+</script>
+</body>
+</html>

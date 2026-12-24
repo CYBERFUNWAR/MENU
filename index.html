@@ -36,6 +36,20 @@ const CONFIG = {
     url:   "calculateur.html"
   },
 
+  // L'arène de voitures RC (bouton orange → ouvre la liste ci-dessous)
+  arene: [
+    {
+      label: "Écran de jeu",
+      sub:   "Foot et course · PC avec Chrome ou Edge",
+      url:   "arene-rc.html"
+    },
+    {
+      label: "Classement en ligne",
+      sub:   "La page à montrer au public",
+      url:   "arene-classement.html"
+    }
+  ],
+
   // Les escape games (bouton cyan → ouvre la liste ci-dessous)
   escapeGames: [
     {
@@ -81,6 +95,8 @@ const CONFIG = {
     --mag-dim:   #8c1f5e;
     --green:     #52ffa8;
     --green-dim: #1f8c5e;
+    --orange:     #ffb020;
+    --orange-dim: #8c6412;
     --ink:       #eaf6ff;
     --muted:     #6b7a90;
     --grid:      rgba(33,230,255,0.05);
@@ -95,7 +111,8 @@ const CONFIG = {
     background: var(--bg);
     color: var(--ink);
     min-height: 100vh;
-    overflow: hidden;
+    overflow-x: hidden;
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
     /* grille arcade en fond */
@@ -151,24 +168,36 @@ const CONFIG = {
     position: relative; z-index: 1;
     flex: 1;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     gap: clamp(16px, 2.4vw, 30px);
     padding: clamp(16px, 3vw, 40px);
     align-content: center;
   }
   @media (max-width: 720px), (orientation: portrait) {
     main { grid-template-columns: 1fr; }
-    body { overflow-y: auto; }
+  }
+  /* écran large mais peu haut : en-tête compact, les 4 tuiles restent visibles */
+  @media (orientation: landscape) and (max-height: 860px) {
+    header { padding: 2vh 20px 0; }
+    .brand-logo { width: clamp(44px, 9vh, 80px); margin-bottom: 4px; }
+    .brand { font-size: clamp(18px, 4vh, 30px); }
+    .brand-sub { margin-top: 2px; }
+    main { padding-top: 14px; padding-bottom: 8px; gap: 14px; }
+    .tile { min-height: 24vh; padding: 14px 24px; }
+    .tile-title { font-size: clamp(20px, 4.8vh, 36px) !important; }
+    .tile-desc { margin-top: 6px; }
+    footer { padding-top: 6px; padding-bottom: 10px; }
   }
 
   .tile {
     position: relative;
     border-radius: 20px;
-    padding: clamp(22px, 3.4vw, 40px);
-    min-height: clamp(170px, 32vh, 300px);
+    padding: clamp(18px, min(3.4vw, 3.6vh), 40px);
+    min-height: clamp(130px, 25vh, 300px);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    gap: 8px;
     cursor: pointer;
     background: var(--panel);
     border: 1.5px solid transparent;
@@ -180,6 +209,8 @@ const CONFIG = {
   .tile.escape { border-color: var(--cyan-dim); box-shadow: 0 0 0 1px rgba(33,230,255,0.15), 0 18px 50px -22px rgba(33,230,255,0.5); }
   .tile.regie  { border-color: var(--mag-dim); box-shadow: 0 0 0 1px rgba(255,60,166,0.15), 0 18px 50px -22px rgba(255,60,166,0.5); }
   .tile.calc   { border-color: var(--green-dim); box-shadow: 0 0 0 1px rgba(82,255,168,0.15), 0 18px 50px -22px rgba(82,255,168,0.5); }
+  .tile.arene  { border-color: var(--orange-dim); box-shadow: 0 0 0 1px rgba(255,176,32,0.15), 0 18px 50px -22px rgba(255,176,32,0.5); }
+  .tile.arene:hover  { border-color: var(--orange); box-shadow: 0 0 0 1px var(--orange), 0 22px 60px -20px rgba(255,176,32,0.7); }
   .tile.escape:hover { border-color: var(--cyan); box-shadow: 0 0 0 1px var(--cyan), 0 22px 60px -20px rgba(33,230,255,0.7); }
   .tile.regie:hover  { border-color: var(--magenta); box-shadow: 0 0 0 1px var(--magenta), 0 22px 60px -20px rgba(255,60,166,0.7); }
   .tile.calc:hover   { border-color: var(--green); box-shadow: 0 0 0 1px var(--green), 0 22px 60px -20px rgba(82,255,168,0.7); }
@@ -194,10 +225,11 @@ const CONFIG = {
   .tile.escape .tile-eyebrow { color: var(--cyan); }
   .tile.regie  .tile-eyebrow { color: var(--magenta); }
   .tile.calc   .tile-eyebrow { color: var(--green); }
+  .tile.arene  .tile-eyebrow, .tile.arene .tile-arrow { color: var(--orange); }
 
   .tile-title {
     font-weight: 900;
-    font-size: clamp(26px, 4.4vw, 48px);
+    font-size: clamp(24px, min(4.4vw, 5.4vh), 48px);
     line-height: 1;
     text-transform: uppercase;
     letter-spacing: 0.02em;
@@ -259,6 +291,10 @@ const CONFIG = {
   .game-btn .g-sub { color: var(--muted); font-size: clamp(12px, 1.7vw, 15px); margin-top: 6px; letter-spacing: 0.05em; }
   .game-btn.disabled { opacity: 0.4; border-style: dashed; cursor: not-allowed; }
   .game-btn.disabled .g-sub { color: var(--magenta); }
+
+  #areneOverlay h2 { color: var(--orange); }
+  #areneOverlay .game-btn { border-color: var(--orange-dim); display: block; margin-bottom: 14px; }
+  #areneOverlay .game-btn:hover { border-color: var(--orange); }
 
   /* bouton régie à distance (ambré) + séparateur */
   .game-btn.live { border-color: #8c6412; }
@@ -328,6 +364,15 @@ const CONFIG = {
     </div>
   </div>
 
+  <div class="tile arene" id="tileArene">
+    <div class="tile-arrow">›</div>
+    <div class="tile-eyebrow">Pilotage</div>
+    <div>
+      <div class="tile-title">Arène<br>RC</div>
+      <div class="tile-desc">Voitures · foot, course, classement</div>
+    </div>
+  </div>
+
   <div class="tile regie" id="tileRegie">
     <div class="tile-arrow">›</div>
     <div class="tile-eyebrow">Compétition</div>
@@ -357,6 +402,13 @@ const CONFIG = {
   <h2>Choisir un escape game</h2>
   <div id="gameList"></div>
   <button class="overlay-close" id="overlayClose">Retour</button>
+</div>
+
+<!-- overlay de l'arène RC -->
+<div class="overlay" id="areneOverlay">
+  <h2>Arène RC</h2>
+  <div id="areneList"></div>
+  <button class="overlay-close" id="areneClose">Retour</button>
 </div>
 
 <script>
@@ -399,6 +451,17 @@ const CONFIG = {
     btn.addEventListener('click', function () { go(v.url); });
     list.appendChild(btn);
   })();
+
+  // ---- arène RC ----
+  (CONFIG.arene || []).forEach(function (g) {
+    const btn = document.createElement('button');
+    btn.className = 'game-btn';
+    btn.innerHTML = '<div class="g-title">' + g.label + '</div><div class="g-sub">' + (g.sub || '') + '</div>';
+    btn.addEventListener('click', function () { go(g.url); });
+    document.getElementById('areneList').appendChild(btn);
+  });
+  document.getElementById('tileArene').addEventListener('click', function () { document.getElementById('areneOverlay').classList.add('open'); });
+  document.getElementById('areneClose').addEventListener('click', function () { document.getElementById('areneOverlay').classList.remove('open'); });
 
   // ---- navigation ----
   function go(url) { window.location.href = url; }
