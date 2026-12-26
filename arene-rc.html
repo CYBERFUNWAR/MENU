@@ -11,16 +11,20 @@
   html,body { margin:0; height:100%; background:var(--fond); color:var(--texte); font-family:system-ui,Segoe UI,Arial,sans-serif; overflow:hidden; }
   /* L'écran est une pile : barre du haut, jeu, zone des messages, aide. Chaque zone a sa place : rien ne se recouvre. */
   body { display:flex; flex-direction:column; }
-  header { flex:none; display:flex; align-items:center; gap:.75vw; padding:1.2vh 1.5vw; background:var(--carte); font-size:2.2vh; }
+  header { flex:none; display:flex; align-items:center; gap:.75vw; padding:1.2vh 1.2vw; background:var(--carte); font-size:min(2.2vh, 1.1vw); }
   #mode { font-weight:700; letter-spacing:.1em; }
   #etat { color:var(--gris); flex:1; min-width:0; line-height:1.15; }
-  header button { font-size:1.8vh; white-space:nowrap; padding:.6vh .7vw; border-radius:8px; border:1px solid #334; background:#1e2636; color:var(--texte); cursor:pointer; }
-  #modules span { font-size:1.5vh; padding:.3vh .7vw; margin-left:.4vw; border-radius:6px; border:1px solid #3a2530; color:#7a5560; }
+  header button { font-size:min(1.8vh, .84vw); white-space:nowrap; padding:.6vh .55vw; border-radius:8px; border:1px solid #334; background:#1e2636; color:var(--texte); cursor:pointer; }
+  #modules { white-space:nowrap; }
+  #modules span { font-size:min(1.5vh, .72vw); padding:.3vh .45vw; margin-left:.25vw; border-radius:6px; border:1px solid #3a2530; color:#7a5560; }
   #modules span.ok { border-color:#2ecc71; color:#2ecc71; }
+  #bRegie.actif { border-color:#2ecc71; color:#2ecc71; }
+  .unLogo { display:flex; align-items:center; gap:1em; padding:.5em 0; border-bottom:1px solid #222b3a; } .unLogo img { width:9em; height:3.2em; object-fit:contain; border-radius:6px; } .unLogo img.clair { background:#fff; padding:.3em; } .unLogo label { flex:1; }
+  .unLogo button { font-size:1em; padding:.3em .8em; border-radius:8px; border:1px solid #334; background:#1e2636; color:var(--texte); cursor:pointer; } .unLogo button:disabled { opacity:.3; }
   #bVerrou.actif { border-color:#ff9d00; color:#ff9d00; }
   header button:disabled { opacity:.35; cursor:default; }
   #reglage { display:flex; align-items:center; gap:.5vw; white-space:nowrap; }
-  #reglageVal { min-width:2.8em; text-align:center; font-weight:700; font-size:2.6vh; font-variant-numeric:tabular-nums; }
+  #reglageVal { min-width:2.8em; text-align:center; font-weight:700; font-size:min(2.6vh, 1.3vw); font-variant-numeric:tabular-nums; }
   /* Le jeu occupe la place libre. Ses tailles sont en cqh / cqw : des centièmes de la hauteur / largeur de cette zone,
      pas de l'écran. Il tient donc toujours dedans, quel que soit le format de l'écran ou de la fenêtre. */
   main { flex:1 1 0; min-height:0; container-type:size; display:flex; align-items:center; justify-content:center; }
@@ -197,7 +201,7 @@
   body.tactile header { flex-wrap:wrap; gap:8px; padding:8px 10px; font-size:15px; }
   body.tactile header button { font-size:14px; min-height:40px; padding:0 10px; }
   body.tactile #reglage { gap:8px; } body.tactile #reglageVal { font-size:18px; } body.tactile #reglage button { min-width:40px; }
-  body.tactile #modules, body.tactile #serie, body.tactile #bPause, body.tactile #bStop { display:none; }
+  body.tactile #modules, body.tactile #serie, body.tactile #bRegie, body.tactile #bPause, body.tactile #bStop { display:none; }
   body.tactile #etat { flex:1 1 40%; }
   @media (orientation:portrait) {
     body.tactile #bandeau { height:11vh; font-size:8vw; } body.tactile #bandeau.bref { font-size:9vw; }
@@ -226,6 +230,7 @@
   <button id="bPilotes">Pilotes</button>
   <button id="bClassements">Classements</button>
   <button id="bReglages">Réglages</button>
+  <button id="bRegie" title="Ouvre l'écran du public dans une 2e fenêtre">Mode régie</button>
   <button id="bPile" title="Rappel de charge des batteries"><span class="pile"><i></i></span><span id="pileTexte">Charge</span></button>
   <button id="bVerrou" title="Bouton public">Verrouiller</button>
   <button id="bPause">Pause</button>
@@ -290,10 +295,11 @@
 <div id="reglages" hidden>
   <div class="panneau">
     <h2>RÉGLAGES</h2>
-    <div class="onglets"><button data-o="foot">Arène / foot</button><button data-o="course">Course</button><button data-o="general">Général</button></div>
+    <div class="onglets"><button data-o="foot">Arène / foot</button><button data-o="course">Course</button><button data-o="general">Général</button><button data-o="regie">Régie</button></div>
     <section data-o="foot"></section>
     <section data-o="course" hidden></section>
     <section data-o="general" hidden></section>
+    <section data-o="regie" hidden></section>
     <div class="actions"><button id="rDefaut">Remettre les valeurs d'origine</button><button id="rFermer">Fermer</button></div>
   </div>
 </div>
@@ -312,13 +318,13 @@
   <div class="bas"><button id="chNouvelle">+ Lancer une charge</button><button id="chFermer">Fermer</button></div>
 </div>
 <button id="alertePile" hidden><span class="pile"><i style="width:100%"></i></span><span><span id="alerteTexte"></span> : temps de charge écoulé<small>Débranche-les, puis clique ici</small></span></button>
-<footer><span>N = pilotes · C = classements · R = réglages · Espace = bouton public · Entrée = lancement animateur · V = verrou · A / B = but cage 1 / 2 · 1 à 6 = voiture · P = pause · S = stop · M = mode · ↑ ↓ = durée ou tours · F = plein écran</span><span id="version"></span></footer>
+<footer><span>N = pilotes · C = classements · R = réglages · G = régie · Espace = bouton public · Entrée = lancement animateur · V = verrou · A / B = but cage 1 / 2 · 1 à 6 = voiture · P = pause · S = stop · M = mode · ↑ ↓ = durée ou tours · F = plein écran</span><span id="version"></span></footer>
 
 <script>
 // ------------------------------------------------------------------
 // RÉGLAGES : tout ce qui se change sans toucher au reste du code
 // ------------------------------------------------------------------
-const VERSION = '24/12/2026 - 3';      // affichée en bas à droite de l'écran : elle dit quel fichier tourne
+const VERSION = '26/12/2026 - 1';      // affichée en bas à droite de l'écran : elle dit quel fichier tourne
 // Ce sont les valeurs d'origine. Tout se règle ensuite à l'écran, bouton « Réglages » (ou touche R),
 // et la page retient les derniers réglages d'une séance à l'autre.
 const CONFIG = {
@@ -342,6 +348,7 @@ const CONFIG = {
   codeAdmin: '3898',              // demandé pour remettre un classement à zéro
   verrouAuto: false,              // true : le bouton public se verrouille tout seul à la fin de chaque partie
   pauseStopParESP32: false,       // false : pause et stop uniquement au clavier ou à l'écran (animateur). Le bouton public ne fait que lancer.
+  hauteurLogos: 12,               // mode régie : hauteur de la bande des logos, en % de l'écran du public
   boutonsEcran: false,            // true : boutons de lancement en bas, même sur un PC. Sur téléphone et tablette, ils y sont toujours
   voix: true,
   sons: true,                     // klaxon, sifflet, fanfare... false : il ne reste que les bips
@@ -536,8 +543,8 @@ function bandeau(texte, duree) {
   if (texte) { const sp = document.createElement('span'); sp.textContent = texte; el.appendChild(sp); ajusterBandeau(); }
   if (duree) setTimeout(() => { if ($('bandeau').textContent === texte) bandeau(''); }, duree);
 }
-function ajusterBandeau() {                              // un message plus large que l'écran est réduit pour tenir sur une ligne
-  const el = $('bandeau'), sp = el.firstElementChild;
+function ajusterBandeau(zone) {                              // un message plus large que l'écran est réduit pour tenir sur une ligne
+  const el = zone || $('bandeau'), sp = el.firstElementChild;
   if (!sp) return;
   sp.style.fontSize = '';
   const trop = sp.offsetWidth / (el.clientWidth * 0.94);
@@ -777,11 +784,11 @@ function montrerPodium() {
 
 function cacherPodium() { $('podium').hidden = true; fete = false; }
 
-function lancerConfettis() {
-  const c = $('confettis');
+function lancerConfettis(toile) {
+  const c = toile || $('confettis'), fen = c.ownerDocument.defaultView;
   if (!c.getContext) return;
   const ctx = c.getContext('2d');
-  c.width = window.innerWidth; c.height = window.innerHeight;
+  c.width = fen.innerWidth; c.height = fen.innerHeight;
   const couleurs = ['#ff4338', '#2f7bff', '#2ecc71', '#f1c40f', '#e67e22', '#ffffff', '#c56cf0'];
   let p = [];
   const t0 = maintenant();
@@ -806,9 +813,9 @@ function lancerConfettis() {
       if (q.rond) { ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 6.28); ctx.fill(); }
       else { ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.a); ctx.fillRect(-q.r, -q.r / 2, q.r * 2, q.r); ctx.restore(); }
     }
-    requestAnimationFrame(image);
+    fen.requestAnimationFrame(image);
   };
-  requestAnimationFrame(image);
+  fen.requestAnimationFrame(image);
 }
 
 function pauseReprise() {
@@ -877,10 +884,14 @@ const CHAMPS = {
     { cle: 'dureeCharge', type: 'nombre', min: 5, max: 300, titre: 'Rappel de charge des batteries (min)', aide: 'Compte pour la prochaine charge lancée' },
     { cle: 'boutonsEcran', type: 'oui', titre: 'Boutons à l\u2019écran', aide: 'Pour un PC à écran tactile. Toujours affichés sur téléphone et tablette' },
     { cle: 'verrouAuto', type: 'oui', titre: 'Verrouiller le bouton public à chaque fin de partie' }
+  ],
+  regie: [
+    { cle: 'logos', type: 'logos', titre: 'Logos des sponsors' },
+    { cle: 'hauteurLogos', type: 'nombre', min: 6, max: 25, titre: 'Hauteur de la bande des logos (%)', aide: 'Au-delà de 5 logos, ils tournent toutes les 8 secondes' }
   ]
 };
-const CLES = ['dureeMatch', 'butsVictoire', 'butEnOr', 'blocageBut', 'toursCourse', 'delaiArrivee', 'dureeMaxCourse', 'tourMinimum', 'intervalleDepart', 'pauseEntreParties', 'voix', 'verrouAuto', 'dureeCharge', 'delaiAccueil', 'butEnOrMax', 'alerteVoiture', 'sons', 'volume', 'boutonsEcran'];
-const tousChamps = () => [].concat(CHAMPS.foot, CHAMPS.course, CHAMPS.general);
+const CLES = ['dureeMatch', 'butsVictoire', 'butEnOr', 'blocageBut', 'toursCourse', 'delaiArrivee', 'dureeMaxCourse', 'tourMinimum', 'intervalleDepart', 'pauseEntreParties', 'voix', 'verrouAuto', 'dureeCharge', 'delaiAccueil', 'butEnOrMax', 'alerteVoiture', 'sons', 'volume', 'boutonsEcran', 'hauteurLogos'];
+const tousChamps = () => [].concat(CHAMPS.foot, CHAMPS.course, CHAMPS.general, CHAMPS.regie);
 const borner = (c, n) => { n = Math.min(c.max, Math.max(c.min, n)); return c.pas ? Math.round(n / c.pas) * c.pas : Math.round(n); };
 
 function sauver() {
@@ -917,6 +928,7 @@ function construireReglages() {
     sec.innerHTML = '';
     for (const c of CHAMPS[onglet]) {
       if (c.type === 'titre') { const h = document.createElement('h3'); h.textContent = c.titre; sec.appendChild(h); continue; }
+      if (c.type === 'logos') { const h = document.createElement('h3'); h.textContent = c.titre; sec.append(h, champLogos()); listerLogos(); continue; }
       const ligne = document.createElement('div'); ligne.className = 'champ';
       const lab = document.createElement('label'); lab.textContent = c.titre;
       if (c.aide) { const s = document.createElement('small'); s.textContent = c.aide; lab.appendChild(s); }
@@ -1401,23 +1413,184 @@ document.addEventListener('pointermove', e => { const p = e.screenX + ',' + e.sc
 document.addEventListener('pointerdown', signalerActivite, true);
 document.addEventListener('keydown', signalerActivite, true);
 const panneauOuvert = () => ['reglages', 'pilotes', 'classements', 'charges', 'reprise'].some(i => !$(i).hidden);
+function contenuAccueil() {                              // une période différente toutes les 8 secondes
+  const vues = ['jour', 'semaine', 'annee', 'toujours'].filter(p => dansPeriode(p).length);
+  const p = vues.length ? vues[Math.floor(maintenant() / 8000) % vues.length] : 'vide', cle = p + resultats.length;
+  return { cle,
+    titre: p === 'vide' ? '' : { jour: 'Meilleurs tours du jour', semaine: 'Meilleurs tours de la semaine', annee: 'Meilleurs tours de l\u2019année', toujours: 'Meilleurs tours de toujours' }[p],
+    corps: p === 'vide' ? '<div class="defi">Qui posera le premier temps ?</div>' :
+      '<table>' + resumer(p).filter(e => e.m < Infinity).sort((a, b) => a.m - b.m).slice(0, 5).map((e, i) => '<tr><td>' + (i + 1) + '</td><td>' + esc(e.p) + '</td><td>' + tour(e.m) + '</td></tr>').join('') + '</table>' };
+}
 function majAccueil() {
   const t = maintenant();
   if (etat !== 'attente') { activite = t; $('accueil').hidden = true; return; }
   if (panneauOuvert() || mode !== 'course' || !CONFIG.delaiAccueil) { $('accueil').hidden = true; return; }
   if (t - activite < CONFIG.delaiAccueil * 1000) return;
   $('aInvite').textContent = verrou ? 'PATIENTEZ...' : 'APPUYEZ SUR PRÊT';
-  const vues = ['jour', 'semaine', 'annee', 'toujours'].filter(p => dansPeriode(p).length);
-  const p = vues.length ? vues[Math.floor(t / 8000) % vues.length] : 'vide', page = p + resultats.length;
-  if ($('accueil').hidden || page !== accueilPage) {
-    accueilPage = page;
-    $('aMarque').textContent = CONFIG.nomAccueil;
-    $('aTitre').textContent = p === 'vide' ? '' : { jour: 'Meilleurs tours du jour', semaine: 'Meilleurs tours de la semaine', annee: 'Meilleurs tours de l\u2019année', toujours: 'Meilleurs tours de toujours' }[p];
-    $('aCorps').innerHTML = p === 'vide' ? '<div class="defi">Qui posera le premier temps ?</div>' :
-      '<table>' + resumer(p).filter(e => e.m < Infinity).sort((a, b) => a.m - b.m).slice(0, 5).map((e, i) => '<tr><td>' + (i + 1) + '</td><td>' + esc(e.p) + '</td><td>' + tour(e.m) + '</td></tr>').join('') + '</table>';
+  const page = contenuAccueil();
+  if ($('accueil').hidden || page.cle !== accueilPage) {
+    accueilPage = page.cle;
+    $('aMarque').textContent = CONFIG.nomAccueil; $('aTitre').textContent = page.titre; $('aCorps').innerHTML = page.corps;
     $('accueil').hidden = false;
   }
 }
+
+// ------------------------------------------------------------------
+// MODE RÉGIE : une deuxième fenêtre, à glisser sur l'écran du public. Elle recopie le jeu (scores, chrono, feux, podium)
+// sans aucun bouton, avec une bande de logos en bas. C'est cet écran-ci qui la dessine : rien ne passe par Internet.
+// ------------------------------------------------------------------
+let logos = lireStock('arene.logos', []);                // { src: image réduite, clair: true si fond blanc }
+if (!Array.isArray(logos)) logos = [];
+logos = logos.filter(l => l && /^data:image\//.test(l.src));
+const LOGOS_MAX = 20, LOGOS_VUE = 5;                      // 5 logos à la fois, puis les suivants
+let regie = null, regieEtat = {}, logosVersion = 0;
+const MIROIR = ['foot', 'course', 'bandeau', 'feux', 'podium'], SANS = '.corr,.perdue,.boutonsPodium,button';
+
+const REGIE_STYLE = `html,body{margin:0;height:100%;background:#0b0f17;overflow:hidden;font-family:system-ui,Segoe UI,Arial,sans-serif;color:#f2f5fa}
+body{display:flex;flex-direction:column}#scene{flex:1 1 0;min-height:0;width:100%;border:0;display:block}
+#logos{flex:none;display:flex;align-items:center;justify-content:space-evenly;gap:2vw;padding:1.2vh 2vw;background:#151b27;border-top:1px solid #2a3140;transition:opacity .4s}
+#logos[hidden]{display:none}#logos img{display:block;height:100%;min-width:0;max-width:17vw;object-fit:contain;border-radius:.8vh}#logos img.clair{background:#fff;padding:.7vh 1vw}
+#aide{position:fixed;left:50%;top:3vh;transform:translateX(-50%);z-index:9;font:700 max(16px,2.6vh) system-ui,sans-serif;padding:.7em 1.3em;border:0;border-radius:.6em;background:#ffd54a;color:#0b0f17;cursor:pointer;box-shadow:0 1vh 4vh #000a}
+#aide small{display:block;font-weight:500;font-size:.75em}#perdu{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:#0b0f17;color:#8a94a6;font-size:4vh}#perdu[hidden],#aide[hidden]{display:none}body.calme{cursor:none}`;
+// Ce petit programme vit dans la fenêtre du public : plein écran, et reconnexion si l'écran principal est rechargé
+const REGIE_CODE = `var vu=0,bouge=Date.now(),aide=document.getElementById('aide');
+function plein(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(function(){});}
+aide.onclick=function(){plein();};
+function remuer(){bouge=Date.now();}
+function touche(e){remuer();if(e.key==='f'||e.key==='F'){e.preventDefault();plein();return;}if(e.key==='Escape')return;try{e.preventDefault();opener.toucheRegie(e.key,e.code);}catch(x){}}
+document.addEventListener('keydown',touche);document.addEventListener('mousemove',remuer);
+setInterval(function(){var p=!!document.fullscreenElement,calme=Date.now()-bouge>4000;aide.hidden=p;document.body.classList.toggle('calme',p&&calme);
+var coupe=Date.now()-vu>4000;document.getElementById('perdu').hidden=!coupe;if(coupe){try{opener.brancherRegie(window);}catch(x){}}},500);`;
+
+function brancherRegie(w) {                               // prépare la fenêtre, neuve ou déjà ouverte avant un rechargement
+  const d = w.document;
+  if (!d.getElementById('scene')) {
+    d.open();
+    d.write('<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Arène RC - écran public</title><style>' + REGIE_STYLE + '</style></head><body><iframe id="scene"></iframe><div id="logos" hidden></div><button id="aide">Glisse cette fenêtre sur le 2e écran, puis clique ici<small>Plein écran (ou touche F). Échap pour en sortir.</small></button><div id="perdu" hidden>Reconnexion... Sinon, clique sur « Mode régie » sur l\u2019écran principal</div><script>' + REGIE_CODE + '<\/script></body></html>');
+    d.close();
+  }
+  const s = d.getElementById('scene').contentDocument;
+  s.open(); s.write('<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><style>' + document.querySelector('style').textContent + '</style></head><body></body></html>'); s.close();
+  s.addEventListener('keydown', e => w.touche(e)); s.addEventListener('mousemove', () => w.remuer());
+  regie = w; regieEtat = {};
+  majRegie();
+}
+function toucheRegie(key, code) { document.dispatchEvent(new KeyboardEvent('keydown', { key, code, bubbles: true, cancelable: true })); }   // le clavier commande le jeu même si la fenêtre du public est devant
+const regieOuverte = () => { try { return !!regie && !regie.closed; } catch (e) { return false; } };
+
+async function ouvrirRegie() {
+  if (regieOuverte()) { regie.focus(); return; }
+  const w = window.open('', 'areneRegie', 'popup,width=1280,height=720');
+  if (!w) { diag('fenêtre bloquée : autorise les fenêtres pop-up pour cette page, en haut à droite de Chrome'); return; }
+  try { brancherRegie(w); } catch (e) { console.warn('Régie :', e); w.close(); diag('ancienne fenêtre fermée : clique encore une fois sur Mode régie'); return; }
+  try {                                                   // Chrome sait placer la fenêtre tout seul s'il a l'autorisation « gestion des fenêtres »
+    if (!window.getScreenDetails || !window.screen.isExtended) return;
+    const e = await window.getScreenDetails(), autre = e.screens.find(x => x !== e.currentScreen);
+    if (autre && !w.closed) { w.moveTo(autre.availLeft, autre.availTop); w.resizeTo(autre.availWidth, autre.availHeight); }
+  } catch (e) {}                                          // refusé : on la glisse à la main
+}
+
+// Recopie un morceau de page en ne touchant que ce qui a changé, pour ne pas relancer les animations
+const enfantsVus = n => [...n.childNodes].filter(c => c.nodeType === 3 || (c.nodeType === 1 && !c.matches(SANS)));
+function recopier(src, dst) {
+  if (src.nodeType === 3) { if (dst.nodeValue !== src.nodeValue) dst.nodeValue = src.nodeValue; return; }
+  if (src.tagName === 'CANVAS') return;
+  const ajuste = src.id === 'nomA' || src.id === 'nomB' || (src.parentElement && src.parentElement.id === 'bandeau');      // tailles recalculées pour l'écran du public
+  for (const a of [...src.attributes]) if (!(ajuste && a.name === 'style') && dst.getAttribute(a.name) !== a.value) dst.setAttribute(a.name, a.value);
+  for (const a of [...dst.attributes]) if (!src.hasAttribute(a.name) && !(ajuste && a.name === 'style')) dst.removeAttribute(a.name);
+  const ici = enfantsVus(src);
+  ici.forEach((c, i) => {
+    let d = dst.childNodes[i];
+    if (!d || d.nodeName !== c.nodeName) { const neuf = dst.ownerDocument.importNode(c, false); if (d) dst.replaceChild(neuf, d); else dst.appendChild(neuf); d = neuf; }
+    recopier(c, d);
+  });
+  while (dst.childNodes.length > ici.length) dst.lastChild.remove();
+}
+const rejouer = (el, classe) => { el.classList.remove(classe); void el.getBoundingClientRect(); el.classList.add(classe); };
+
+function majRegie() {
+  $('bRegie').classList.toggle('actif', regieOuverte());
+  if (!regieOuverte()) { regie = null; return; }
+  try {
+    const d = regie.document, s = d.getElementById('scene').contentDocument, q = id => s.getElementById(id), m = regieEtat;
+    regie.vu = Date.now();
+    if (!s.body.firstChild) { MIROIR.forEach(id => s.body.appendChild(s.importNode($(id), false))); const a = s.importNode($('accueil'), true); a.hidden = true; s.body.appendChild(a); }
+    if ($('bandeau').textContent !== m.bandeau) { m.bandeau = $('bandeau').textContent; q('bandeau').textContent = ''; m.taille = ''; }
+    MIROIR.forEach(id => recopier($(id), q(id)));
+    // L'accueil du public ne dépend pas de la souris de l'animateur : il reste affiché tant qu'aucune course n'est lancée
+    const accueil = mode === 'course' && etat === 'attente' && !voitures.length && CONFIG.delaiAccueil > 0;
+    if (accueil) recopierAccueil(q);
+    q('accueil').hidden = !accueil;
+    if (m.score && etat !== 'attente') score.forEach((n, i) => { if (n > m.score[i]) rejouer(q(i ? 'scoreB' : 'scoreA'), 'flash'); });
+    m.score = score.slice();
+    if ($('feuTexte').textContent !== m.feu) { m.feu = $('feuTexte').textContent; if (q('jauge').classList.contains('charge')) rejouer(q('jauge'), 'charge'); }
+    const podium = !$('podium').hidden;
+    if (podium && !m.podium) lancerConfettis(q('confettis'));
+    m.podium = podium;
+    const taille = [s.documentElement.clientWidth, s.documentElement.clientHeight, CONFIG.equipes, mode].join();
+    if (taille !== m.taille) { m.taille = taille; ajusterBandeau(q('bandeau')); ajusterNoms(q); }
+    majLogosRegie(d);
+  } catch (e) { console.warn('Régie :', e); }
+}
+function recopierAccueil(q) {
+  const page = contenuAccueil();
+  q('aMarque').textContent = CONFIG.nomAccueil; q('aInvite').textContent = verrou ? 'PATIENTEZ...' : 'APPUYEZ SUR PRÊT';
+  if (page.cle !== regieEtat.accueil) { regieEtat.accueil = page.cle; q('aTitre').textContent = page.titre; q('aCorps').innerHTML = page.corps; }
+}
+function majLogosRegie(d) {
+  const z = d.getElementById('logos'), pages = Math.ceil(logos.length / LOGOS_VUE), page = pages > 1 ? Math.floor(Date.now() / 8000) % pages : 0;
+  z.style.height = CONFIG.hauteurLogos + 'vh'; z.hidden = !logos.length; z.style.boxSizing = 'border-box';
+  const cle = logosVersion + '/' + page + '/' + logos.length;
+  if (regieEtat.logos === cle) return;
+  regieEtat.logos = cle;
+  z.replaceChildren(...logos.slice(page * LOGOS_VUE, (page + 1) * LOGOS_VUE).map(l => { const i = d.createElement('img'); i.src = l.src; i.alt = ''; i.className = l.clair ? 'clair' : ''; return i; }));
+}
+
+// Logos : l'image choisie est réduite puis gardée dans le navigateur de ce PC
+async function lireLogo(fichier) {
+  const url = URL.createObjectURL(fichier);
+  try {
+    const img = await new Promise((ok, non) => { const i = new Image(); i.onload = () => ok(i); i.onerror = non; i.src = url; });
+    const w0 = img.naturalWidth || 600, h0 = img.naturalHeight || 300, k = fichier.type === 'image/svg+xml' ? Math.min(700 / w0, 280 / h0) : Math.min(1, 700 / w0, 280 / h0);
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w0 * k)); c.height = Math.max(1, Math.round(h0 * k));
+    const x = c.getContext('2d'); x.drawImage(img, 0, 0, c.width, c.height);
+    const p = x.getImageData(0, 0, c.width, c.height).data; let vide = 0, clarte = 0, plein = 0;
+    for (let i = 0; i < p.length; i += 4) { if (p[i + 3] < 128) vide++; else { plein++; clarte += 0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2]; } }
+    return { src: c.toDataURL('image/webp', 0.9), clair: vide > p.length / 4 * 0.05 && plein > 0 && clarte / plein < 110 };       // logo sombre détouré : il lui faut un fond blanc
+  } finally { URL.revokeObjectURL(url); }
+}
+function garderLogos(avant) {
+  if (!ecrireStock('arene.logos', logos)) { logos = avant; $('logoMsg').textContent = 'Plus de place dans le navigateur : ce logo n\u2019est pas gardé.'; }
+  logosVersion++; listerLogos();
+}
+function champLogos() {
+  const z = document.createElement('div');
+  z.innerHTML = '<div id="listeLogos"></div><div class="essai" style="align-items:center;margin-top:.6em"><button type="button" id="logoPlus">+ Ajouter des logos</button><span id="logoMsg" style="color:#ffd54a"></span></div><input type="file" id="logoFichier" accept="image/*" multiple hidden>';
+  z.querySelector('#logoPlus').addEventListener('click', () => z.querySelector('#logoFichier').click());
+  z.querySelector('#logoFichier').addEventListener('change', async e => {
+    const f = [...e.target.files]; e.target.value = ''; $('logoMsg').textContent = '';
+    for (const x of f) {
+      if (logos.length >= LOGOS_MAX) { $('logoMsg').textContent = LOGOS_MAX + ' logos au maximum.'; break; }
+      try { const l = await lireLogo(x), avant = logos.slice(); logos.push(l); garderLogos(avant); } catch (err) { $('logoMsg').textContent = 'Image illisible : ' + x.name; }
+    }
+  });
+  return z;
+}
+function listerLogos() {
+  const l = $('listeLogos'); if (!l) return;
+  l.innerHTML = logos.length ? '' : '<div style="color:var(--gris);padding:.6em 0">Aucun logo : la bande n\u2019apparaît pas.</div>';
+  logos.forEach((g, i) => {
+    const d = document.createElement('div'); d.className = 'unLogo';
+    d.innerHTML = '<img alt=""><label><input type="checkbox"> Fond blanc</label><button type="button" title="Avancer">↑</button><button type="button" title="Retirer">×</button>';
+    const im = d.querySelector('img'), [monter, oter] = d.querySelectorAll('button'), coche = d.querySelector('input');
+    im.src = g.src; im.className = g.clair ? 'clair' : ''; coche.checked = g.clair; monter.disabled = !i;
+    coche.addEventListener('change', () => { g.clair = coche.checked; garderLogos(logos); });
+    monter.addEventListener('click', () => { const a = logos.slice(); [logos[i - 1], logos[i]] = [logos[i], logos[i - 1]]; garderLogos(a); });
+    oter.addEventListener('click', () => { const a = logos.slice(); logos.splice(i, 1); garderLogos(a); });
+    l.appendChild(d);
+  });
+}
+$('bRegie').addEventListener('click', e => { reveilAudio(); e.currentTarget.blur(); ouvrirRegie(); });
 
 // ------------------------------------------------------------------
 // AFFICHAGE ET HORLOGE
@@ -1454,6 +1627,13 @@ function majReglage() {
   $('bPlus').disabled = !reglable() || (course ? CONFIG.toursCourse >= TOURS_MAX : CONFIG.dureeMatch >= DUREE_MAX);
 }
 
+function ajusterNoms(q) {                                // un nom d'équipe trop long est réduit pour tenir sur une ligne
+  for (const id of ['nomA', 'nomB']) {
+    const el = q(id); el.style.fontSize = '';
+    if (el.clientWidth && el.scrollWidth > el.clientWidth) el.style.fontSize = (parseFloat(getComputedStyle(el).fontSize) * el.clientWidth / el.scrollWidth * 0.97) + 'px';
+  }
+}
+
 function afficher() {
   $('mode').textContent = mode === 'foot' ? 'FOOT' : 'COURSE';
   $('bPause').textContent = etat === 'pause' ? 'Reprendre' : 'Pause';
@@ -1468,10 +1648,7 @@ function afficher() {
   $('foot').hidden = mode !== 'foot';
   $('course').hidden = mode !== 'course';
   $('nomA').textContent = CONFIG.equipes[0]; $('nomB').textContent = CONFIG.equipes[1];
-  for (const id of ['nomA', 'nomB']) {             // un nom d'équipe trop long est réduit pour tenir sur une ligne
-    const el = $(id); el.style.fontSize = '';
-    if (el.clientWidth && el.scrollWidth > el.clientWidth) el.style.fontSize = (parseFloat(getComputedStyle(el).fontSize) * el.clientWidth / el.scrollWidth * 0.97) + 'px';
-  }
+  ajusterNoms($);
   $('foot').classList.toggle('corrigeable', corrigeable());
   $('scoreA').textContent = score[0]; $('scoreB').textContent = score[1];
   if (mode === 'course') {
@@ -1536,7 +1713,7 @@ function horloge() {
   }
 }
 function afficherDiag() { if ((etat === 'attente' || etat === 'fini') && maintenant() < diagFin) $('etat').textContent = 'Test : ' + diagTexte; }
-setInterval(() => { horloge(); afficherDiag(); majCharge(); surveillerModules(); majAccueil(); garderPartie(); }, 100);
+setInterval(() => { horloge(); afficherDiag(); majCharge(); surveillerModules(); majAccueil(); garderPartie(); majRegie(); }, 100);
 
 // ------------------------------------------------------------------
 // CLAVIER DE TEST (remplace l'ESP32 tant que le matériel n'est pas là)
@@ -1570,6 +1747,7 @@ document.addEventListener('keydown', e => {
   else if (k === 'p') pauseReprise();
   else if (k === 's' || k === 'escape') arreter();
   else if (k === 'm') changerMode();
+  else if (k === 'g') ouvrirRegie();
   else if (k === 'f') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
 });
 
