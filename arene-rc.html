@@ -18,6 +18,10 @@
   #modules { white-space:nowrap; }
   #modules span { font-size:min(1.5vh, .72vw); padding:.3vh .45vw; margin-left:.25vw; border-radius:6px; border:1px solid #3a2530; color:#7a5560; }
   #modules span.ok { border-color:#2ecc71; color:#2ecc71; }
+  #modules .sig { display:inline-flex; align-items:flex-end; gap:1px; height:.85em; margin-left:.4em; vertical-align:-.05em; }
+  #modules .sig i { width:.2em; background:#3b4558; border-radius:1px; }
+  #modules .sig i:nth-child(1) { height:30%; } #modules .sig i:nth-child(2) { height:53%; } #modules .sig i:nth-child(3) { height:76%; } #modules .sig i:nth-child(4) { height:100%; }
+  #modules .sig.n4 i, #modules .sig.n3 i:nth-child(-n+3) { background:#2ecc71; } #modules .sig.n2 i:nth-child(-n+2) { background:#ff9d00; } #modules .sig.n1 i:first-child { background:#ff4338; }
   #bRegie.actif { border-color:#2ecc71; color:#2ecc71; }
   .unLogo { display:flex; align-items:center; gap:1em; padding:.5em 0; border-bottom:1px solid #222b3a; } .unLogo img { width:9em; height:3.2em; object-fit:contain; border-radius:6px; } .unLogo img.clair { background:#fff; padding:.3em; } .unLogo label { flex:1; }
   .unLogo button { font-size:1em; padding:.3em .8em; border-radius:8px; border:1px solid #334; background:#1e2636; color:var(--texte); cursor:pointer; } .unLogo button:disabled { opacity:.3; }
@@ -311,7 +315,7 @@
   </div>
 </div>
 <div id="accueil" hidden><div class="marque" id="aMarque"></div><div><h2 id="aTitre"></h2><div id="aCorps"></div></div><div class="invite" id="aInvite"></div></div>
-<button id="alerteModule" hidden><span id="amTexte"></span><small>Rebranche l'USB. Clique pour masquer.</small></button>
+<button id="alerteModule" hidden><span id="amTexte"></span><small id="amAide"></small></button>
 <div id="charges" hidden>
   <h2>CHARGES EN COURS</h2>
   <div id="listeCharges"></div>
@@ -324,7 +328,7 @@
 // ------------------------------------------------------------------
 // RÉGLAGES : tout ce qui se change sans toucher au reste du code
 // ------------------------------------------------------------------
-const VERSION = '26/12/2026 - 1';      // affichée en bas à droite de l'écran : elle dit quel fichier tourne
+const VERSION = '01/01/2027 - 1';      // affichée en bas à droite de l'écran : elle dit quel fichier tourne
 // Ce sont les valeurs d'origine. Tout se règle ensuite à l'écran, bouton « Réglages » (ou touche R),
 // et la page retient les derniers réglages d'une séance à l'autre.
 const CONFIG = {
@@ -479,11 +483,13 @@ function dire(texte, delai) {                               // delai (ms) : lais
 // ------------------------------------------------------------------
 const ecrivains = new Set();          // un par module branché
 const modules = {};                   // rôle -> instant du dernier signe de vie
+const signaux = {};                   // rôle -> { force, t } : qualité de la liaison radio, mesurée par le récepteur
+let perteRecepteur = 0;               // instant où le récepteur sans fil a été débranché, 0 s'il est là
 const encodeur = new TextEncoder();
 function envoyer(cmd) { for (const e of ecrivains) e.write(encodeur.encode(cmd + '\n')).catch(() => {}); }
 
 async function ouvrirPort(port) {
-  let ecrivain = null, ouvert = false, tuyau = null;
+  let ecrivain = null, ouvert = false, tuyau = null, recepteur = false;
   try {
     await port.open({ baudRate: 115200 }); ouvert = true;
     ecrivain = port.writable.getWriter();
@@ -498,10 +504,11 @@ async function ouvrirPort(port) {
       if (done) break;
       tampon += value;
       let i;
-      while ((i = tampon.indexOf('\n')) >= 0) { traiterLigne(tampon.slice(0, i)); tampon = tampon.slice(i + 1); }
+      while ((i = tampon.indexOf('\n')) >= 0) { const l = tampon.slice(0, i); if (l.includes('HELLO RECEPTEUR')) { recepteur = true; perteRecepteur = 0; } traiterLigne(l); tampon = tampon.slice(i + 1); }
     }
   } catch (e) { console.warn('Liaison série :', e); }
   if (ecrivain) { ecrivains.delete(ecrivain); try { ecrivain.releaseLock(); } catch (e) {} ecrivain = null; }
+  if (recepteur) { perteRecepteur = maintenant() || 1; modules.RECEPTEUR = -1e9; for (const r in signaux) delete signaux[r]; afficherModules(); }
   await tuyau;
   if (ouvert) try { await port.close(); } catch (e) {}          // libère le port : il pourra être rouvert au rebranchement
 }
@@ -513,6 +520,10 @@ function diag(texte) { diagTexte = texte; diagFin = maintenant() + 4000; }
 function traiterLigne(ligne) {
   ligne = ligne.trim();
   if (ligne.startsWith('HELLO ')) { const r = ligne.slice(6); if (!modules[r]) diag('module ' + r + ' connecté'); modules[r] = maintenant(); }
+  else if (ligne.startsWith('RADIO ')) {                     // « RADIO CAGE1 -52 » : plus c'est proche de 0, mieux c'est
+    const [, r, f] = ligne.split(' '), v = parseInt(f, 10), s = signaux[r];
+    if (v < 0) signaux[r] = { force: s && maintenant() - s.t < 8000 ? s.force * 0.6 + v * 0.4 : v, t: maintenant() };
+  }
   else if (ligne === 'BTN') boutonPret(true);
   else if (CONFIG.pauseStopParESP32 && ligne === 'PAUSE') pauseReprise();
   else if (CONFIG.pauseStopParESP32 && ligne === 'STOP') arreter();
@@ -524,13 +535,20 @@ $('serie').addEventListener('click', async () => {
   if (!('serial' in navigator)) { alert('La liaison série demande Chrome ou Edge sur PC.'); return; }
   try { ouvrirPort(await navigator.serial.requestPort()); } catch (e) {}
 });
+setInterval(() => envoyer('PING'), 3000);                    // le récepteur et les modules branchés répondent HELLO
 if ('serial' in navigator) navigator.serial.getPorts().then(ports => ports.forEach(ouvrirPort));
 if ('serial' in navigator) navigator.serial.addEventListener('connect', e => setTimeout(() => ouvrirPort(e.target), 800)); // module rebranché : il revient tout seul
 
 function afficherModules() {
-  const t = maintenant();
-  $('modules').innerHTML = ['CAGE1', 'CAGE2', 'LIGNE'].map(r =>
-    '<span class="' + (modules[r] && t - modules[r] < 8000 ? 'ok' : '') + '">' + r + '</span>').join('');
+  const t = maintenant(), la = r => modules[r] && t - modules[r] < 8000;
+  const barres = r => {
+    const x = signaux[r];
+    if (!x || t - x.t >= 8000 || !la(r)) return '';
+    const n = x.force >= -62 ? 4 : x.force >= -72 ? 3 : x.force >= -82 ? 2 : 1;
+    return '<b class="sig n' + n + '" title="Signal radio : ' + ['', 'très faible, rapproche le récepteur', 'faible', 'bon', 'très bon'][n] + ' (' + Math.round(x.force) + ' dBm)"><i></i><i></i><i></i><i></i></b>';
+  };
+  $('modules').innerHTML = (modules.RECEPTEUR ? '<span class="' + (la('RECEPTEUR') ? 'ok' : '') + '">RÉCEPTEUR</span>' : '') +
+    ['CAGE1', 'CAGE2', 'LIGNE'].map(r => '<span class="' + (la(r) ? 'ok' : '') + '">' + r + barres(r) + '</span>').join('');
 }
 
 // ------------------------------------------------------------------
@@ -1327,8 +1345,11 @@ $('zoneLigne').addEventListener('submit', async e => {
 let alerteAvant = '';
 function surveillerModules() {
   const t = maintenant(), noms = { CAGE1: 'CAGE 1', CAGE2: 'CAGE 2', LIGNE: 'LIGNE' };
-  const perdus = (mode === 'foot' ? ['CAGE1', 'CAGE2'] : ['LIGNE']).filter(r => modules[r] && t - modules[r] >= 8000);
-  const texte = !perdus.length ? '' : perdus.map(r => noms[r]).join(' et ') + (perdus.length > 1 ? ' ne répondent plus' : ' ne répond plus') + (mode === 'foot' ? ' : buts non comptés' : ' : tours non comptés');
+  const utiles = mode === 'foot' ? ['CAGE1', 'CAGE2'] : ['LIGNE'], suite = mode === 'foot' ? ' : buts non comptés' : ' : tours non comptés';
+  const sansRecepteur = perteRecepteur && modules.RECEPTEUR && utiles.some(r => modules[r] && modules[r] <= perteRecepteur);      // un module rebranché en USB redonne signe de vie après la perte
+  const perdus = sansRecepteur ? ['RECEPTEUR', ...utiles] : utiles.filter(r => modules[r] && t - modules[r] >= 8000);
+  const texte = sansRecepteur ? 'Récepteur débranché' + suite : !perdus.length ? '' : perdus.map(r => noms[r]).join(' et ') + (perdus.length > 1 ? ' ne répondent plus' : ' ne répond plus') + suite;
+  if (texte) $('amAide').textContent = (sansRecepteur ? 'Rebranche le récepteur au PC.' : modules.RECEPTEUR ? 'Vérifie sa batterie, ou branche-le en USB.' : 'Rebranche l\u2019USB.') + ' Clique pour masquer.';
   if (texte !== alerteAvant) {
     alerteAvant = texte; $('amTexte').textContent = texte; $('alerteModule').hidden = !texte; $('alerteModule').dataset.perdus = perdus.join(' ');
     if (texte) { bip(220, 0.4); setTimeout(() => bip(220, 0.4), 550); diag(texte); }
